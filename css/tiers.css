@@ -139,3 +139,12 @@ body.has-3d #paths { background:
 #start .thesis, #start .lens { display: none; }
 /* the corner Q/A Bank / Quit buttons stay off the path screen (they covered the language buttons) */
 body.on-paths .hud-actions, body.on-stratos .hud-actions { display: none !important; }
+/* phones: the language tabs start below the corner Q/A Bank / Quit row (it is 39-60px tall at top 16) */
+@media (max-width: 700px) { #start { padding-top: calc(88px + env(safe-area-inset-top, 0px)); } }
+/* phones and touch screens: the NEET panel sits above the corner row, like #desk (10001) and #qaModal (10000) */
+@media (max-width: 700px), (pointer: coarse) { #academicModal { z-index: 10000; } }
+/* phone portrait: joystick above the Desk/Q&A row; the target chip moves up with it so the two don't meet */
+@media (max-width: 640px) and (pointer: coarse) {
+  #joy { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  #targetChip { bottom: calc(224px + env(safe-area-inset-bottom, 0px)); }
+}

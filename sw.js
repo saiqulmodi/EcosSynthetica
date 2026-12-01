@@ -6,7 +6,7 @@
 // background after v7 takes over, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
-const CACHE = 'ecos-v8';
+const CACHE = 'ecos-v9';
 
 // Core: the path screen and everything js/main.js imports at startup. All must succeed, or v7 stays active.
 const CORE = [
