@@ -2,7 +2,7 @@
 // at once), cached copy when offline. Fonts: cache first. Map tiles and the
 // optional AI/sync servers are never stored (they do not count towards 20 MB).
 // v7 (release 3c, 01-Dec): every startup file is core and must download, the rest of the game is cached in the
-// background, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
+// background after v7 takes over, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
 const CACHE = 'ecos-v7';
@@ -17,7 +17,8 @@ const CORE = [
 ];
 
 // Background: the three tiers, their text and question packs, and the Q/A Bank and teacher pages (about 9.4 MB).
-// Best effort: a file that fails is fetched again the first time it is opened online. The Bengali voice mp3 files are
+// Downloaded AFTER v7 takes over, so a slow connection never holds back or fails the update. Best effort: a file not
+// saved yet is fetched again the next time the worker wakes online, or the first time it is opened. The Bengali voice mp3 files are
 // left out (4.8 MB); the voice falls back to device speech when a recording is missing.
 const SCI = [0, 1, 2, 3].map((f) => `content/questions/scientist/form-${f}.json`);
 const EXP = Array.from({ length: 10 }, (_, i) => `content/questions/explorer/class-${i + 1}.json`);
@@ -50,14 +51,25 @@ const fresh = (u) => new Request(u, { cache: 'reload' });
 const OFFLINE = () => new Response('Offline and not saved on this device yet.', { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map(fresh))   // must all succeed: a failure fails the install
-    .then(() => Promise.allSettled(BACKGROUND.map((u) => c.add(fresh(u))))))  // never fails the install
-    .then(() => self.skipWaiting()));
+  // only the core files: they must all succeed (a failure fails the install), then v7 takes over at once
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map(fresh))).then(() => self.skipWaiting()));
 });
+
+// The background files not saved yet, once per worker start; never rejects. Each fetch keeps the worker awake for it
+// (waitUntil), so a download cut short by the browser carries on the next time the worker starts.
+let filling = null;
+function fillBackground() {
+  if (!filling) {
+    filling = caches.open(CACHE).then((c) => Promise.allSettled(BACKGROUND.map((u) => c.match(u).then((hit) => hit || c.add(fresh(u))))))
+      .catch(() => {});
+  }
+  return filling;
+}
 
 self.addEventListener('activate', (e) => {
   // Only this game's old caches: the other games on the same site keep theirs.
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ecos-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  fillBackground(); // not waited on: activation (and every page request) never waits for the background files
 });
 
 self.addEventListener('fetch', (e) => {
@@ -67,6 +79,7 @@ self.addEventListener('fetch', (e) => {
   const same = url.origin === self.location.origin;
   const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!same && !font) return;
+  if (same) e.waitUntil(fillBackground());
   if (font) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       const copy = res.clone();

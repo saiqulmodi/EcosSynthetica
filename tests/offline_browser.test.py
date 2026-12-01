@@ -14,7 +14,9 @@ address. Service workers run for real. Profiles are SHORT folders (C:\\t\\ec\\..
 3) an uncached file offline: the worker answers 503; Explorer shows the panel (English, Hindi, Bengali) with Retry and
    Back; Retry offline shows it again; Back returns to the paths; back online Retry starts the tier. The same for the
    placement test (Retry) and qa-bank.html (Retry). qa-bank.html works offline when its packs are cached.
-4) no page errors, console errors, failed requests or HTTP errors while online, apart from the known lookups listed in
+4) a slow or failing background download: v7 still takes control within seconds, the path screen works, and offline a
+   tier whose files are not saved yet shows the panel; back online Retry starts it.
+5) no page errors, console errors, failed requests or HTTP errors while online, apart from the known lookups listed in
    KNOWN (the local hub on localhost:8094, the hub folder next to the game, and two files the game asks for that do
    not exist: the Professional placement pack and the English/Hindi voice lists).
 """
@@ -55,9 +57,15 @@ OLD = os.path.join(TMP, "old")
 tar = subprocess.run(["git", "-C", HERE, "archive", BEFORE, "--", ".", ":!node_modules", ":!www", ":!android"], capture_output=True, check=True).stdout
 with tarfile.open(fileobj=io.BytesIO(tar)) as t: t.extractall(OLD, filter="data")
 SITE = [HERE]
+SLOW, FAIL = {}, set()                                 # path -> seconds to wait; paths that answer 500
 class Switch(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=SITE[0], **k)
     def log_message(self, *a): pass
+    def do_GET(self):
+        f = self.path.split("?")[0].lstrip("/")
+        if f in FAIL: self.send_error(500); return
+        if f in SLOW: time.sleep(SLOW[f])
+        super().do_GET()
 srv = ThreadingHTTPServer(("127.0.0.1", 0), Switch)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_address[1]}/"
@@ -97,6 +105,14 @@ def wait_v7(p, t=120):
         if s["active"] and s["v7"] and "ecos-v7" in s["names"] and "ecos-v6" not in s["names"] and not p.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!(r.installing || r.waiting))"):
             return True
         time.sleep(0.5)
+    print("     (worker state:", s, ")")
+    return False
+def wait_all(p, t=120):
+    """The background files download after v7 takes over: wait until every file is saved."""
+    end = time.time() + t
+    while time.time() < end:
+        if all(url_of(f) in cached(p) for f in ALL): return True
+        time.sleep(0.5)
     return False
 def offline(c, st, on): c.set_offline(on); st["quiet"] = on
 def forget(c, p, files):
@@ -107,6 +123,14 @@ def url_of(f): return URL + ("" if f == "./" else f)
 def panel(p): return p.locator("#shellModal:not([hidden])")
 def set_lang(p, l): p.click(f"#pathLang button[data-l={l}]")
 
+COVERED = []
+def press(p, sel):
+    """A real click; if the NCERT hub bar (fixed at the bottom on phones, unchanged since 82b031f) covers the button,
+    the keyboard instead, and the case is counted (COVERED) and printed at the end."""
+    try: p.click(sel, timeout=4000)
+    except Exception:
+        COVERED.append(sel); p.focus(sel); p.keyboard.press("Enter")
+
 def placement(p, tier):
     """Real clicks through a placement test, picking the right answers."""
     p.click(f"[data-place={tier}]")
@@ -116,8 +140,8 @@ def placement(p, tier):
         opts = p.locator("#shellModal .qopt"); hit = 0
         for k in range(opts.count()):
             if " ".join(opts.nth(k).inner_text()[1:].split()) in good: hit = k
-        opts.nth(hit).click(); p.click("#plNext")
-    txt = p.inner_text("#shellModal"); p.click("#plDone")
+        opts.nth(hit).click(); press(p, "#plNext")
+    txt = p.inner_text("#shellModal"); press(p, "#plDone")
     return txt
 
 def play(p, tier, ready):
@@ -171,7 +195,7 @@ def returning(pw, dev):
     check(all(n in names for n in OTHERS), f"{dev} returning: the other games' caches are kept {[n for n in names if n in OTHERS]}")
     check(p.evaluate("(ns) => Promise.all(ns.map((n) => caches.open(n).then((c) => c.match('/' + n + '/probe.txt')).then((r) => r && r.text()))).then((t) => t.join(','))", OTHERS) == ",".join(OTHERS),
           f"{dev} returning: the other games' cached files are intact")
-    have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
+    wait_all(p); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
     check(not miss, f"{dev} returning: all {len(ALL)} core and background files are in ecos-v7 {miss[:5]}")
     check(not any(u.endswith(".mp3") for u in have), f"{dev} returning: no mp3 downloaded in the background")
     after = keys(p)
@@ -191,7 +215,7 @@ def new_player(pw, dev):
     c, st, _ = browser(pw, dev, "n"); p = page(c)
     p.goto(URL); paths(p)
     check(wait_v7(p), f"{dev} new: v7 installs and takes control on the first visit")
-    have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
+    wait_all(p); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
     check(not miss, f"{dev} new: all {len(ALL)} core and background files are in ecos-v7 {miss[:5]}")
     offline(c, st, True); p.reload(); paths(p)
     check(placement(p, "scientist").find("is open now") > 0, f"{dev} new: offline, the Scientist placement test loads and passes")
@@ -268,11 +292,66 @@ def new_player(pw, dev):
     check(not st["errs"], f"{dev} new: no errors online {st['errs'][:5]}")
     c.close()
 
+def slow_background(pw, dev):
+    SITE[0] = HERE
+    # three background files take 60 s (only three: the local test server speaks HTTP/1.1, where Chrome opens 6
+    # connections per host; GitHub Pages uses HTTP/2) and one fails with 500
+    SLOWF = ["js/tiers/explorer/ExplorerGame.js", "content/questions/scientist/form-1.json", "content/questions/professional/neet-physics-12.json"]
+    SLOW.update({f: 60 for f in SLOWF}); FAIL.add("content/questions/extraedge/class-8.json")
+    c, st, _ = browser(pw, dev, "s"); p = page(c)
+    t0 = time.time()
+    p.goto(URL); paths(p)
+    took_ok = wait_v7(p, 20); took = time.time() - t0
+    check(took_ok and took < 20, f"{dev} slow: v7 takes control in {took:.1f} s while 3 background files take 60 s and one fails")
+    have = cached(p)
+    check(all(url_of(f) in have for f in LISTS["CORE"]), f"{dev} slow: all 29 core files are saved")
+    check(not any(url_of(f) in have for f in SLOWF), f"{dev} slow: the slow background files are still downloading")
+    check(url_of("content/questions/extraedge/class-8.json") not in have, f"{dev} slow: the failing background file is not saved")
+    p.reload(); paths(p)
+    check(p.locator("[data-play=explorer]").count() == 1, f"{dev} slow: the path screen works meanwhile")
+    offline(c, st, True); p.reload(); paths(p)
+    p.click("[data-play=explorer]"); p.wait_for_selector("#offRetry", timeout=30000)
+    check(TXT["en"][0] in p.inner_text("#shellModal") and p.locator("#offBack").count() == 1,
+          f"{dev} slow: offline, Explorer (not saved yet) shows the panel with Retry and Back")
+    r = p.evaluate("fetch('js/tiers/explorer/ExplorerGame.js').then((r) => r.status)")
+    check(r == 503, f"{dev} slow: offline, a background file not saved yet gets 503 ({r})")
+    SLOW.clear(); offline(c, st, False)
+    p.click("#offRetry"); p.wait_for_function("!!window.ecosExplorer", timeout=60000)
+    check(panel(p).count() == 0, f"{dev} slow: back online, Retry starts Explorer")
+    # a background file that fails never blocks anything; the next worker start fetches what is still missing
+    FAIL.clear()
+    c.close(); c, st, _ = browser_again(pw, dev, "s"); p = page(c)
+    p.goto(URL); paths(p)
+    ok = False; end = time.time() + 120
+    while time.time() < end and not ok:
+        ok = all(url_of(f) in cached(p) for f in ALL)
+        if not ok: time.sleep(1); p.evaluate("fetch('index.html')")
+    check(ok, f"{dev} slow: on later visits every background file is saved, including the one that failed")
+    check(not st["errs"], f"{dev} slow: no errors online {st['errs'][:5]}")
+    c.close()
+
+def browser_again(pw, dev, name):
+    """The same profile again (a later visit): the worker starts afresh."""
+    path = os.path.join(PROF, f"{dev[0]}{name}")
+    opts = dict(pw.devices["Pixel 7"]) if dev == "pixel7" else {"viewport": {"width": 1280, "height": 800}}
+    opts.pop("default_browser_type", None)
+    c = pw.chromium.launch_persistent_context(path, headless=True, channel="chromium", service_workers="allow",
+        args=["--mute-audio", "--use-gl=swiftshader", "--enable-unsafe-swiftshader"], **opts)
+    st = {"errs": [], "quiet": False, "offline": [], "s503": []}
+    def watch(pg):
+        pg.on("pageerror", lambda e: st["errs"].append(f"pageerror: {e}"))
+        pg.on("response", lambda r: r.status >= 400 and not KNOWN.search(r.url) and st["errs"].append(f"HTTP {r.status} {r.url}"))
+    c.on("page", watch)
+    for pg in c.pages: watch(pg)
+    return c, st, path
+
 with sync_playwright() as pw:
     for dev in ["desktop", "pixel7"]:
         returning(pw, dev)
         new_player(pw, dev)
+        slow_background(pw, dev)
 srv.shutdown()
+if COVERED: print(f"note: {len(COVERED)} button(s) covered by the NCERT hub bar on the phone, pressed with the keyboard: {sorted(set(COVERED))}")
 shutil.rmtree(TMP, ignore_errors=True); shutil.rmtree(PROF, ignore_errors=True)
 print(f"\n{fails} FAILED" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

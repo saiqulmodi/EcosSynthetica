@@ -14,8 +14,7 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${
 
 // ---------- load sw.js with stand-ins ----------
 const ORIGIN = 'https://example.test/EcosSynthetica/';
-function load({ net = () => new Response('x', { status: 200 }), start = [] } = {}) {
-  const stores = new Map(start.map((k) => [k, new Map()]));
+function load({ net = () => new Response('x', { status: 200 }), start = [], stores = new Map(start.map((k) => [k, new Map()])) } = {}) {
   const store = (k) => { if (!stores.has(k)) stores.set(k, new Map()); return stores.get(k); };
   const key = (r) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).href;
   const log = [];
@@ -49,8 +48,8 @@ function load({ net = () => new Response('x', { status: 200 }), start = [] } = {
     const ev = { ...extra, responded: false, waitUntil: (x) => { p = x; }, respondWith: (x) => { ev.responded = true; responded = x; } };
     handlers[type](ev);
     const res = await responded;
-    await p;
-    return { res, ev };
+    if (type !== 'fetch') await p;          // a fetch's waitUntil is the background download: not waited on here
+    return { res, ev, bg: p };
   };
   return { L: ctx.__L, stores, store, events, fire, log };
 }
@@ -99,36 +98,67 @@ const bytes = (l) => l.filter((f) => f !== './').reduce((s, f) => s + fs.statSyn
 const mb = (n) => (n / 1048576).toFixed(2);
 check('background download stays under 10 MB', bytes(L.BACKGROUND) < 10 * 1048576, `core ${mb(bytes(L.CORE))} MB + background ${mb(bytes(L.BACKGROUND))} MB`);
 
-// ---------- install ----------
+const req = (f, init) => new Request(new URL(f, ORIGIN), init);
+// ---------- install, then the background download after v7 takes over ----------
+const until = async (fn, ms = 2000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 5)); } return false; };
+const href = (f) => new URL(f, ORIGIN).href;
 {
   const w = load();
   await w.fire('install');
   const c = w.store('ecos-v7');
-  check('install stores every CORE and background file', ALL.every((f) => c.has(new URL(f, ORIGIN).href)), `${c.size} stored`);
-  check('every install request skips the HTTP cache (cache: "reload")', w.log.length === ALL.length && w.log.every((r) => r.cache === 'reload'));
-  check('skipWaiting after the files are stored', w.events.includes('skipWaiting'));
+  check('install stores exactly the 29 CORE files', c.size === L.CORE.length && L.CORE.every((f) => c.has(href(f))), `${c.size} stored`);
+  check('install does not download the background files', w.log.length === L.CORE.length);
+  check('skipWaiting once the CORE files are stored', w.events.includes('skipWaiting'));
+  await w.fire('activate');
+  check('after activation the background files download too', await until(() => c.size === ALL.length), `${c.size} stored`);
+  check('every install and background request skips the HTTP cache (cache: "reload")', w.log.length === ALL.length && w.log.every((r) => r.cache === 'reload'));
 }
 {
-  const bad = new URL('js/Quiz.js', ORIGIN).href;
-  const w = load({ net: (r) => (r.url === bad ? new Response('no', { status: 404 }) : new Response('x', { status: 200 })) });
+  const w = load({ net: (r) => (r.url === href('js/Quiz.js') ? new Response('no', { status: 404 }) : new Response('x', { status: 200 })) });
   let err = null;
   try { await w.fire('install'); } catch (e) { err = e; }
   check('a CORE file that fails fails the install (nothing swallowed)', !!err);
   check('no skipWaiting when a CORE file fails', !w.events.includes('skipWaiting'));
 }
 {
-  const w = load({ net: (r) => (r.url === new URL('js/Quiz.js', ORIGIN).href ? null : new Response('x', { status: 200 })) });
+  const w = load({ net: (r) => (r.url === href('js/Quiz.js') ? null : new Response('x', { status: 200 })) });
   let err = null;
   try { await w.fire('install'); } catch (e) { err = e; }
   check('a CORE file lost to a network error fails the install too', !!err && !w.events.includes('skipWaiting'));
 }
 {
-  const bg = new Set(['content/questions/scientist/form-2.json', 'qa-bank.html', 'js/UI.js'].map((f) => new URL(f, ORIGIN).href));
-  const w = load({ net: (r) => (bg.has(r.url) ? (r.url.endsWith('UI.js') ? null : new Response('no', { status: 500 })) : new Response('x', { status: 200 })) });
+  // slow: every background file hangs (never answers); install and activation must not wait for them
+  const bg = new Set(L.BACKGROUND.map(href));
+  const w = load({ net: (r) => (bg.has(r.url) ? new Promise(() => {}) : new Response('x', { status: 200 })) });
+  const t0 = Date.now();
+  const done = Promise.all([w.fire('install'), Promise.resolve()]).then(() => w.fire('activate')).then(() => true);
+  const ok = await Promise.race([done, new Promise((r) => setTimeout(() => r(false), 1000))]);
+  check('a slow background download does not delay install or activation', ok && w.events.includes('skipWaiting') && w.events.includes('claim'), `${Date.now() - t0} ms`);
+  check('  the background downloads did start', await until(() => w.log.length === ALL.length));
+  const page = (await w.fire('fetch', { request: req('index.html') })).res;
+  check('  pages are answered while the background download is still running', page.status === 200);
+}
+{
+  // failing: some background files fail (500 and a network error); activation still happens, the rest are saved
+  const bad = new Set(['content/questions/scientist/form-2.json', 'qa-bank.html', 'js/UI.js'].map(href));
+  let online = true;
+  const w = load({ net: (r) => (!online ? null : bad.has(r.url) ? (r.url.endsWith('UI.js') ? null : new Response('no', { status: 500 })) : new Response('x', { status: 200 })) });
   let err = null;
-  try { await w.fire('install'); } catch (e) { err = e; }
-  check('background failures never fail the install', !err && w.events.includes('skipWaiting'));
-  check('the other background files are still stored', w.store('ecos-v7').size === ALL.length - 3, String(w.store('ecos-v7').size));
+  try { await w.fire('install'); await w.fire('activate'); } catch (e) { err = e; }
+  check('failing background files never fail the install or activation', !err && w.events.includes('skipWaiting') && w.events.includes('claim'));
+  check('  the other background files are still stored', await until(() => w.store('ecos-v7').size === ALL.length - 3), String(w.store('ecos-v7').size));
+  online = false;
+  const miss = (await w.fire('fetch', { request: req('content/questions/scientist/form-2.json') })).res;
+  check('  offline, a background file not saved yet gets the 503 (so the game shows its Retry panel)', miss.status === 503);
+  const mod = (await w.fire('fetch', { request: req('js/UI.js') })).res;
+  check('  offline, a module not saved yet gets the 503 too', mod.status === 503);
+  // the next time the worker starts online, only the missing files are fetched
+  online = true;
+  const w2 = load({ net: () => new Response('x', { status: 200 }), stores: w.stores });
+  const { bg } = await w2.fire('fetch', { request: req('index.html') });
+  await bg;
+  check('the next worker start fetches only the 3 files still missing', w2.log.filter((r) => r.cache === 'reload').length === 3 && w2.store('ecos-v7').size === ALL.length,
+    `${w2.log.filter((r) => r.cache === 'reload').length} fetched`);
 }
 
 // ---------- activate ----------
@@ -141,7 +171,6 @@ check('background download stays under 10 MB', bytes(L.BACKGROUND) < 10 * 104857
 }
 
 // ---------- fetch ----------
-const req = (f, init) => new Request(new URL(f, ORIGIN), init);
 {
   const w = load({ net: () => new Response('fresh', { status: 200 }) });
   const { res } = await w.fire('fetch', { request: req('content/text/explorer.json') });
