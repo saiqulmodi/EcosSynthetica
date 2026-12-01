@@ -1,23 +1,23 @@
 // sw.js - offline play. Pages, code and content: network first (so updates show
 // at once), cached copy when offline. Fonts: cache first. Map tiles and the
 // optional AI/sync servers are never stored (they do not count towards 20 MB).
+// v8 (release 3c-fix, 01-Dec): the NCERT hub bar is removed, so js/ncert-hub-client.js left CORE (28 core files). Nothing else changed.
 // v7 (release 3c, 01-Dec): every startup file is core and must download, the rest of the game is cached in the
 // background after v7 takes over, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
-const CACHE = 'ecos-v7';
+const CACHE = 'ecos-v8';
 
-// Core: the path screen and everything js/main.js imports at startup. All must succeed, or v6 stays active.
+// Core: the path screen and everything js/main.js imports at startup. All must succeed, or v7 stays active.
 const CORE = [
   './', 'index.html', 'css/tiers.css', 'vendor/three.module.min.js', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'js/main.js', 'js/app/Shell.js', 'js/app/Profile.js', 'js/app/strings.js', 'js/app/emblem.js', 'js/app/Backdrop3D.js',
   'js/i18n.js', 'js/lang/hi.js', 'js/lang/hi2.js', 'js/lang/bn.js', 'js/lang/bn2.js', 'js/lang/why.js', 'js/Database.js', 'js/Quiz.js', 'js/Organisms.js',
   'js/teacher/share.js', 'js/teacher/report.js', 'js/app/Connect.js', 'js/app/daily.js', 'js/app/hooks.js', 'js/app/perf.js',
-  'js/ncert-hub-client.js',
 ];
 
 // Background: the three tiers, their text and question packs, and the Q/A Bank and teacher pages (about 9.4 MB).
-// Downloaded AFTER v7 takes over, so a slow connection never holds back or fails the update. Best effort: a file not
+// Downloaded AFTER v8 takes over, so a slow connection never holds back or fails the update. Best effort: a file not
 // saved yet is fetched again the next time the worker wakes online, or the first time it is opened. The Bengali voice mp3 files are
 // left out (4.8 MB); the voice falls back to device speech when a recording is missing.
 const SCI = [0, 1, 2, 3].map((f) => `content/questions/scientist/form-${f}.json`);
@@ -51,7 +51,7 @@ const fresh = (u) => new Request(u, { cache: 'reload' });
 const OFFLINE = () => new Response('Offline and not saved on this device yet.', { status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
 self.addEventListener('install', (e) => {
-  // only the core files: they must all succeed (a failure fails the install), then v7 takes over at once
+  // only the core files: they must all succeed (a failure fails the install), then v8 takes over at once
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map(fresh))).then(() => self.skipWaiting()));
 });
 

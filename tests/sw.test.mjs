@@ -1,4 +1,4 @@
-// Checks sw.js (release 3c, cache ecos-v7) without a browser: the file lists, install, activate and the offline
+// Checks sw.js (release 3c-fix, cache ecos-v8) without a browser: the file lists, install, activate and the offline
 // answers, by running sw.js against small stand-ins for the browser's caches and network. Also checks that every new
 // offline text exists in English, Hindi and Bengali.
 // Run: node tests/sw.test.mjs   (the real browser checks: python tests/offline_browser.test.py)
@@ -58,14 +58,16 @@ const { L } = load();
 const ALL = [...L.CORE, ...L.BACKGROUND];
 
 // ---------- the lists ----------
-check('cache name is ecos-v7', L.CACHE === 'ecos-v7');
+check('cache name is ecos-v8', L.CACHE === 'ecos-v8');
 const missing = ALL.filter((f) => f !== './' && !fs.existsSync(path.join(ROOT, f)));
 check('every CORE and background path exists in the repo', !missing.length, missing.join(', '));
 check('no path is listed twice', new Set(ALL).size === ALL.length);
 check('no Bengali voice mp3 in the lists', !ALL.some((f) => f.endsWith('.mp3')));
 check('nothing from www/ or node_modules/ in the lists', !ALL.some((f) => /^(www|node_modules)\//.test(f)));
 check('today\'s 11 core entries are still core', ['./', 'index.html', 'css/tiers.css', 'vendor/three.module.min.js', 'js/main.js', 'js/app/Shell.js', 'js/app/Profile.js', 'js/app/strings.js', 'js/app/emblem.js', 'js/app/Backdrop3D.js', 'icons/favicon-32.png'].every((f) => L.CORE.includes(f)));
-check('CORE has 29 entries (11 + 18 startup files)', L.CORE.length === 29, String(L.CORE.length));
+check('CORE has 28 entries (11 + 17 startup files)', L.CORE.length === 28, String(L.CORE.length));
+check('the removed NCERT hub bar is gone: not in the lists, not on any page, no file', !ALL.includes('js/ncert-hub-client.js')
+  && !['index.html', 'qa-bank.html', 'teacher.html'].some((f) => read(f).includes('ncert-hub-client')) && !fs.existsSync(path.join(ROOT, 'js/ncert-hub-client.js')));
 check('background has 90 entries', L.BACKGROUND.length === 90, String(L.BACKGROUND.length));
 
 // js/main.js's module graph: static imports must be CORE, imports loaded on demand must be in the background.
@@ -99,14 +101,14 @@ const mb = (n) => (n / 1048576).toFixed(2);
 check('background download stays under 10 MB', bytes(L.BACKGROUND) < 10 * 1048576, `core ${mb(bytes(L.CORE))} MB + background ${mb(bytes(L.BACKGROUND))} MB`);
 
 const req = (f, init) => new Request(new URL(f, ORIGIN), init);
-// ---------- install, then the background download after v7 takes over ----------
+// ---------- install, then the background download after v8 takes over ----------
 const until = async (fn, ms = 2000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 5)); } return false; };
 const href = (f) => new URL(f, ORIGIN).href;
 {
   const w = load();
   await w.fire('install');
-  const c = w.store('ecos-v7');
-  check('install stores exactly the 29 CORE files', c.size === L.CORE.length && L.CORE.every((f) => c.has(href(f))), `${c.size} stored`);
+  const c = w.store('ecos-v8');
+  check('install stores exactly the 28 CORE files', c.size === L.CORE.length && L.CORE.every((f) => c.has(href(f))), `${c.size} stored`);
   check('install does not download the background files', w.log.length === L.CORE.length);
   check('skipWaiting once the CORE files are stored', w.events.includes('skipWaiting'));
   await w.fire('activate');
@@ -146,7 +148,7 @@ const href = (f) => new URL(f, ORIGIN).href;
   let err = null;
   try { await w.fire('install'); await w.fire('activate'); } catch (e) { err = e; }
   check('failing background files never fail the install or activation', !err && w.events.includes('skipWaiting') && w.events.includes('claim'));
-  check('  the other background files are still stored', await until(() => w.store('ecos-v7').size === ALL.length - 3), String(w.store('ecos-v7').size));
+  check('  the other background files are still stored', await until(() => w.store('ecos-v8').size === ALL.length - 3), String(w.store('ecos-v8').size));
   online = false;
   const miss = (await w.fire('fetch', { request: req('content/questions/scientist/form-2.json') })).res;
   check('  offline, a background file not saved yet gets the 503 (so the game shows its Retry panel)', miss.status === 503);
@@ -157,16 +159,16 @@ const href = (f) => new URL(f, ORIGIN).href;
   const w2 = load({ net: () => new Response('x', { status: 200 }), stores: w.stores });
   const { bg } = await w2.fire('fetch', { request: req('index.html') });
   await bg;
-  check('the next worker start fetches only the 3 files still missing', w2.log.filter((r) => r.cache === 'reload').length === 3 && w2.store('ecos-v7').size === ALL.length,
+  check('the next worker start fetches only the 3 files still missing', w2.log.filter((r) => r.cache === 'reload').length === 3 && w2.store('ecos-v8').size === ALL.length,
     `${w2.log.filter((r) => r.cache === 'reload').length} fetched`);
 }
 
 // ---------- activate ----------
 {
-  const w = load({ start: ['ecos-v6', 'ecos-v5', 'ecos-v7', 'setu-shilpa-v12', 'bridgeworks-campus-v18', 'other'] });
+  const w = load({ start: ['ecos-v6', 'ecos-v5', 'ecos-v7', 'ecos-v8', 'setu-shilpa-v12', 'bridgeworks-campus-v18', 'other'] });
   await w.fire('activate');
   const left = [...w.stores.keys()].sort().join(',');
-  check('activate deletes only old ecos-* caches', left === 'bridgeworks-campus-v18,ecos-v7,other,setu-shilpa-v12', left);
+  check('activate deletes only old ecos-* caches', left === 'bridgeworks-campus-v18,ecos-v8,other,setu-shilpa-v12', left);
   check('activate claims the open pages', w.events.includes('claim'));
 }
 
@@ -175,24 +177,24 @@ const href = (f) => new URL(f, ORIGIN).href;
   const w = load({ net: () => new Response('fresh', { status: 200 }) });
   const { res } = await w.fire('fetch', { request: req('content/text/explorer.json') });
   await new Promise((r) => setTimeout(r, 10));
-  check('online: network first, and a full (200) answer is stored', (await res.text()) === 'fresh' && w.store('ecos-v7').has(new URL('content/text/explorer.json', ORIGIN).href));
+  check('online: network first, and a full (200) answer is stored', (await res.text()) === 'fresh' && w.store('ecos-v8').has(new URL('content/text/explorer.json', ORIGIN).href));
 }
 {
   const w = load({ net: () => new Response('part', { status: 206, headers: { 'Content-Range': 'bytes 0-3/9' } }) });
   await w.fire('fetch', { request: req('content/audio/bn/x.mp3') });
   await new Promise((r) => setTimeout(r, 10));
-  check('a partial (206) answer is not stored', !w.store('ecos-v7').has(new URL('content/audio/bn/x.mp3', ORIGIN).href));
+  check('a partial (206) answer is not stored', !w.store('ecos-v8').has(new URL('content/audio/bn/x.mp3', ORIGIN).href));
 }
 {
   const w = load({ net: () => new Response('nf', { status: 404 }) });
   await w.fire('fetch', { request: req('nope.json') });
   await new Promise((r) => setTimeout(r, 10));
-  check('a 404 is not stored', !w.store('ecos-v7').size);
+  check('a 404 is not stored', !w.store('ecos-v8').size);
 }
 {
   const w = load({ net: () => null });
-  await w.store('ecos-v7').set(new URL('content/text/explorer.json', ORIGIN).href, new Response('cached', { status: 200 }));
-  await w.store('ecos-v7').set(new URL('index.html', ORIGIN).href, new Response('<html>shell', { status: 200 }));
+  await w.store('ecos-v8').set(new URL('content/text/explorer.json', ORIGIN).href, new Response('cached', { status: 200 }));
+  await w.store('ecos-v8').set(new URL('index.html', ORIGIN).href, new Response('<html>shell', { status: 200 }));
   const hit = (await w.fire('fetch', { request: req('content/text/explorer.json') })).res;
   check('offline: a cached file comes from the cache', hit.status === 200 && (await hit.text()) === 'cached');
   const miss = (await w.fire('fetch', { request: req('content/text/scientist.json') })).res;
