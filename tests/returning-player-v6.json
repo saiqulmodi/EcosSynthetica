@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "Returning-player fixture, made on 01-Dec-2026 from the LIVE v6 game (https://saiqulmodi.github.io/EcosSynthetica/, commit 82b031f, sw.js cache 'ecos-v6'),",
+    "before any release-3c code change, in headless Chromium (Playwright) with a fresh short profile folder C:\\t\\e1, by real clicks:",
+    "1) first visit; Change player -> Remove the auto-made 'Player 1' -> New player 'Asha', Class 11 (first profile, so its Scientist save key is ecos-synthetica-v1);",
+    "2) Eco Scientist placement test passed 9/10 -> Play -> Begin -> Enter the world -> Scan (1 organism scanned);",
+    "3) Eco Explorer -> Plants: intro cards, planted and watered 3 trees by tapping the goals, answered the 3-question check (module 'tried');",
+    "4) path screen -> Today's nature question -> answered (streak 1).",
+    "The worker controlling the page was https://saiqulmodi.github.io/EcosSynthetica/sw.js and the caches were [\"ecos-v6\"].",
+    "'keys' holds the three localStorage values exactly as the page stored them (strings); tests compare them byte for byte."
+  ],
+  "keys": {
+    "ecos-profiles-v2": "{\"active\":\"mx46lv83rud6\",\"list\":[{\"id\":\"mx46lv83rud6\",\"name\":\"Asha\",\"cls\":11,\"saveKey\":\"ecos-synthetica-v1\",\"created\":\"2026-12-01T04:13:09.843Z\",\"placement\":{\"scientist\":true},\"unlocked\":{},\"classCode\":\"\",\"connect\":{\"url\":\"\",\"ai\":false,\"sync\":false,\"token\":\"\",\"classId\":null,\"lastSync\":\"\"}}]}",
+    "ecos-progress-v2:mx46lv83rud6": "{\"modules\":{\"plants\":{\"status\":\"tried\",\"stars\":0,\"best\":0.3333333333333333,\"at\":\"2026-12-01T04:34:46.757Z\"}},\"badges\":{},\"seeds\":0,\"trees\":3,\"journal\":[],\"attempts\":{\"ex:plants:1\":{\"n\":1,\"wrong\":0,\"step\":0,\"due\":null},\"sch:In pea plants, axial (A) is dominant ove\":{\"n\":1,\"wrong\":1,\"step\":0,\"due\":1796186084753},\"sch:11 cell(s) of a fruit fly (Drosophila) (\":{\"n\":1,\"wrong\":1,\"step\":0,\"due\":1796186086110}},\"cases\":{},\"daily\":{\"last\":\"2026-12-01\",\"streak\":1,\"best\":1}}",
+    "ecos-synthetica-v1": "{\"tier\":0,\"ep\":5,\"completed\":false,\"scanned\":[\"phage_lambda\"],\"countered\":[],\"recruited\":[],\"attempts\":{}}"
+  }
+}
