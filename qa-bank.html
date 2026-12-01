@@ -537,9 +537,21 @@
         if (!allQuestions.length) throw new Error('No questions found. Open the game through serve.py or GitHub Pages, not as a file.');
         renderCurrentBatch();
       } catch (err) {
-        document.getElementById('qaContainer').innerHTML = '<p style="color:#ef4444;">Error: ' + esc(err.message) + '</p>';
+        if (!/^https?:$/.test(location.protocol)) { document.getElementById('qaContainer').innerHTML = '<p style="color:#ef4444;">Error: ' + esc(err.message) + '</p>'; return; }
+        // Offline and these packs are not saved on this device yet: the message and Retry (loads them again).
+        delete gameCache[game];
+        let lang = 'en';
+        try { lang = localStorage.getItem('ecos-lang') || 'en'; } catch (e) { /* storage blocked */ }
+        const t = OFFLINE_TEXT[lang] || OFFLINE_TEXT.en;
+        document.getElementById('qaContainer').innerHTML = '<p style="color:#f59e0b;" id="qaOffline">' + esc(t.need) + '</p><button class="btn-nav" id="qaRetry">' + esc(t.retry) + '</button>';
+        document.getElementById('qaRetry').onclick = () => selectGame(game);
       }
     }
+    const OFFLINE_TEXT = {
+      en: { need: 'This needs an internet connection the first time you open it.', retry: 'Retry' },
+      hi: { need: 'पहली बार खोलने पर इसके लिए इंटरनेट कनेक्शन चाहिए।', retry: 'फिर से कोशिश करें' },
+      bn: { need: 'প্রথমবার খোলার সময় ইন্টারনেট সংযোগ লাগবে।', retry: 'আবার চেষ্টা করো' }
+    };
 
     // Class buttons shown only on the Extra-Edge tab.
     function renderChips() {

@@ -41,6 +41,7 @@ addStrings({
     'pl.en': '(question in English)',
     'shell.back': 'Paths', 'shell.backAsk': 'Leave this level and go back to the paths? Your progress is saved.',
     'common.yes': 'Yes', 'common.no': 'No', 'common.close': 'Close', 'common.read': 'Read aloud', 'common.stop': 'Stop',
+    'off.need': 'This needs an internet connection the first time you open it.', 'off.retry': 'Retry', 'off.back': 'Back',
   },
   hi: {
     'shell.tag': 'एक जीवित दुनिया। उसे सीखने के तीन रास्ते।',
@@ -66,6 +67,7 @@ addStrings({
     'pl.en': '(प्रश्न अंग्रेज़ी में)',
     'shell.back': 'रास्ते', 'shell.backAsk': 'यह स्तर छोड़कर रास्तों पर वापस जाएँ? आपकी प्रगति सहेजी गई है।',
     'common.yes': 'हाँ', 'common.no': 'नहीं', 'common.close': 'बंद करें', 'common.read': 'पढ़कर सुनाएँ', 'common.stop': 'रोकें',
+    'off.need': 'पहली बार खोलने पर इसके लिए इंटरनेट कनेक्शन चाहिए।', 'off.retry': 'फिर से कोशिश करें', 'off.back': 'वापस',
   },
   bn: {
     'shell.tag': 'একটি জীবন্ত পৃথিবী। তাকে শেখার তিনটি পথ।',
@@ -91,5 +93,6 @@ addStrings({
     'pl.en': '(প্রশ্ন ইংরেজিতে)',
     'shell.back': 'পথ', 'shell.backAsk': 'এই স্তর ছেড়ে পথে ফিরে যাবে? তোমার অগ্রগতি সংরক্ষিত আছে।',
     'common.yes': 'হ্যাঁ', 'common.no': 'না', 'common.close': 'বন্ধ করো', 'common.read': 'পড়ে শোনাও', 'common.stop': 'থামো',
+    'off.need': 'প্রথমবার খোলার সময় ইন্টারনেট সংযোগ লাগবে।', 'off.retry': 'আবার চেষ্টা করো', 'off.back': 'ফিরে যাও',
   },
 });

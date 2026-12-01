@@ -103,7 +103,18 @@ export class Shell {
     const p = activeProfile();
     if (!p || !tierOpen(k, p) || !this.tiers[k].available) return;
     this.hide();
-    this.tiers[k].start(p);
+    // A tier whose files are not on this device yet (offline, first time) would leave a blank screen: Retry and Back.
+    Promise.resolve().then(() => this.tiers[k].start(p)).catch(() => this.needOnline(() => this.play(k), { back: true }));
+  }
+
+  // Offline and not saved on this device yet: the message, Retry (runs the same loader again) and, for a tier, Back.
+  needOnline(retry, { back = false, title = '' } = {}) {
+    this.openModal(`${title ? `<header><h2>${esc(title)}</h2><button class="x" id="offClose">${esc(tr('common.close'))}</button></header>` : ''}
+      <div class="scroll"><p class="lead">${esc(tr('off.need'))}</p>
+      <div class="sheet-actions"><button class="btn primary" id="offRetry">${esc(tr('off.retry'))}</button>${back ? `<button class="btn" id="offBack">${esc(tr('off.back'))}</button>` : ''}</div></div>`);
+    $('offRetry').onclick = () => { this.closeModal(); retry(); };
+    if ($('offBack')) $('offBack').onclick = () => { this.closeModal(); this.show(); };
+    if ($('offClose')) $('offClose').onclick = () => this.closeModal();
   }
 
   // ---------- profiles ----------
@@ -189,6 +200,8 @@ export class Shell {
   async placement(tier) {
     this.openModal(`<header><h2>${esc(tr('pl.title', { tier: tr(`tier.${tier}`) }))}</h2></header><div class="scroll"><p>${esc(tr('pl.loading'))}</p></div>`);
     const qs = await this.placementQuestions(tier);
+    // no question pack could load (offline, first time): the message and Retry instead of "0 / 0"
+    if (!qs.length) { this.needOnline(() => this.placement(tier), { title: tr('pl.title', { tier: tr(`tier.${tier}`) }) }); return; }
     const z = { qs, i: 0, score: 0, picked: null };
     const draw = () => {
       if (z.i >= z.qs.length) {
