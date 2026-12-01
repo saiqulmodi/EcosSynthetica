@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Returning-player fixture, made on 02-Dec-2026 from the LIVE v9 game (https://saiqulmodi.github.io/EcosSynthetica/),",
+    "commit 924505ece34783f3bb0214ddc3c5735dcc65ba16 (sw.js cache 'ecos-v9'; the live sw.js was checked byte-identical to this commit's) by tests/fixture_v9_make.py:",
+    "REAL clicks in headless Chromium (Playwright), fresh short profile folder, service workers on:",
+    "1) Player 1 deleted -> 'Asha', Class 11 (first profile: Scientist key ecos-synthetica-v1); 2) Asha: Scientist placement test passed,",
+    "today's nature question, Explorer Plants (3D mission + 3-question check), Eco Scientist Begin + Scan; 3) 'Ravi', Class 12 (second",
+    "profile: key ecos-synthetica-v1:<id>), the same steps; 4) Asha active again; 5) qa-bank.html: Register, 3 Eco Professional answers",
+    "and 1 Eco Scientist answer (ecos-qa-players-v1). 'keys' holds EVERY localStorage value exactly as the page stored it (strings)."
+  ],
+  "made": {
+    "site": "https://saiqulmodi.github.io/EcosSynthetica/",
+    "commit": "924505ece34783f3bb0214ddc3c5735dcc65ba16",
+    "date": "2026-12-02T02:11:10+05:30",
+    "worker": "<site>/sw.js",
+    "caches": [
+      "ecos-v9"
+    ]
+  },
+  "keys": {
+    "ecos-first-session": "1",
+    "ecos-lang": "en",
+    "ecos-profiles-v2": "{\"active\":\"mx55rsmvuq4n\",\"list\":[{\"id\":\"mx55rsmvuq4n\",\"name\":\"Asha\",\"cls\":11,\"saveKey\":\"ecos-synthetica-v1\",\"created\":\"2026-12-01T20:37:32.983Z\",\"placement\":{\"scientist\":true},\"unlocked\":{},\"classCode\":\"\",\"connect\":{\"url\":\"\",\"ai\":false,\"sync\":false,\"token\":\"\",\"classId\":null,\"lastSync\":\"\"}},{\"id\":\"mx55tfhltila\",\"name\":\"Ravi\",\"cls\":12,\"saveKey\":\"ecos-synthetica-v1:mx55tfhltila\",\"created\":\"2026-12-01T20:38:49.257Z\",\"placement\":{\"scientist\":true},\"unlocked\":{},\"classCode\":\"\",\"connect\":{\"url\":\"\",\"ai\":false,\"sync\":false,\"token\":\"\",\"classId\":null,\"lastSync\":\"\"}}]}",
+    "ecos-progress-v2:mx55rsmvuq4n": "{\"modules\":{\"plants\":{\"status\":\"tried\",\"stars\":0,\"best\":0.3333333333333333,\"at\":\"2026-12-01T20:38:38.259Z\"}},\"badges\":{},\"seeds\":0,\"trees\":3,\"journal\":[],\"attempts\":{\"ex:plants:0\":{\"n\":1,\"wrong\":0,\"step\":0,\"due\":null},\"sch:In pea plants, round (R) is dominant ove\":{\"n\":1,\"wrong\":1,\"step\":0,\"due\":1796243917246},\"sch:Which of these belongs to kingdom Planta\":{\"n\":1,\"wrong\":1,\"step\":0,\"due\":1796243917960}},\"cases\":{},\"daily\":{\"last\":\"2026-12-02\",\"streak\":1,\"best\":1}}",
+    "ecos-progress-v2:mx55tfhltila": "{\"modules\":{\"plants\":{\"status\":\"tried\",\"stars\":0,\"best\":0.3333333333333333,\"at\":\"2026-12-01T20:39:53.056Z\"}},\"badges\":{},\"seeds\":0,\"trees\":3,\"journal\":[],\"attempts\":{\"ex:plants:1\":{\"n\":1,\"wrong\":1,\"step\":0,\"due\":1796243991333},\"sch:In pea plants, green (G) is dominant ove\":{\"n\":1,\"wrong\":1,\"step\":0,\"due\":1796243992048},\"sch:Which of these belongs to kingdom Planta\":{\"n\":1,\"wrong\":0,\"step\":0,\"due\":null}},\"cases\":{},\"daily\":{\"last\":\"2026-12-02\",\"streak\":1,\"best\":1}}",
+    "ecos-qa-players-v1": "{\"active\":\"Asha\",\"list\":[{\"name\":\"Asha\",\"created\":\"2026-12-01T20:41:07.772Z\",\"levels\":{\"explorer\":{\"score\":0,\"right\":0,\"wrong\":0,\"answered\":{}},\"scientist\":{\"score\":4,\"right\":1,\"wrong\":0,\"answered\":{\"ez7whs\":0},\"since\":1796157668600},\"professional\":{\"score\":2,\"right\":1,\"wrong\":2,\"answered\":{\"3n3qgx\":0,\"9pfvrs\":0,\"gwno6p\":0},\"since\":1796157668217},\"extraedge\":{\"score\":0,\"right\":0,\"wrong\":0,\"answered\":{}}}}]}",
+    "ecos-synthetica-v1": "{\"tier\":0,\"ep\":5,\"completed\":false,\"scanned\":[\"streptomyces\"],\"countered\":[],\"recruited\":[],\"attempts\":{}}",
+    "ecos-synthetica-v1:mx55tfhltila": "{\"tier\":0,\"ep\":5,\"completed\":false,\"scanned\":[\"phage_2972\"],\"countered\":[],\"recruited\":[],\"attempts\":{}}"
+  }
+}
