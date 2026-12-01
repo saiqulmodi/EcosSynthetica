@@ -1,20 +1,21 @@
-"""Release 3c-fix: sw.js ecos-v8 (NCERT hub bar removed) and the offline Retry panels, in headless Chromium (Playwright), desktop and Pixel 7:
+"""Phone-layout fix: sw.js ecos-v9 (css/tiers.css changed) and the offline Retry panels, in headless Chromium (Playwright), desktop and Pixel 7:
 
     python tests/offline_browser.test.py
 
-The game is served on one local address whose files can be switched: first the live v7 version (BEFORE, taken from
-git history), then this folder, so a returning player's save and service worker really come from v7 at the same
+The game is served on one local address whose files can be switched: first the live v8 version (BEFORE, b29ae3a, taken
+from git history), then this folder, so a returning player's save and service worker really come from v8 at the same
 address. Service workers run for real. Profiles are SHORT folders (C:\\t\\ec\\..), well under 40 characters.
-1) returning player: the save from tests/returning-player-v6.json (made on the live v6 game) is loaded under v7, then
-   the folder switches to this version: v8 takes control, ecos-v7 is deleted, the other games' caches
-   setu-shilpa-v12 and bridgeworks-campus-v18 are KEPT, every core and background file is in ecos-v8, and the three
-   save keys are byte-identical. Offline: the path screen loads, all three tiers start, the Scientist quiz answers and
-   the Professional placement test passes.
-2) new player: v8 caches everything on the first visit; offline the path screen, a placement test and the tiers work.
+1) returning player: on the live v8 version a fresh player makes a save by real clicks (Scientist placement test,
+   Class 9, today's nature question, Eco Scientist -> Begin -> Scan), so all three save keys (ecos-profiles-v2,
+   ecos-progress-v2:<id>, ecos-synthetica-v1) are written by v8 itself; then the folder switches to this version:
+   v9 takes control, ecos-v8 is deleted, the other games' caches setu-shilpa-v13 and bridgeworks-campus-v19 are KEPT,
+   every core and background file is in ecos-v9, and the three save keys are byte-identical. Offline: the path screen
+   loads, all three tiers start, the Scientist quiz answers and the Professional placement test passes.
+2) new player: v9 caches everything on the first visit; offline the path screen, a placement test and the tiers work.
 3) an uncached file offline: the worker answers 503; Explorer shows the panel (English, Hindi, Bengali) with Retry and
    Back; Retry offline shows it again; Back returns to the paths; back online Retry starts the tier. The same for the
    placement test (Retry) and qa-bank.html (Retry). qa-bank.html works offline when its packs are cached.
-4) a slow or failing background download: v8 still takes control within seconds, the path screen works, and offline a
+4) a slow or failing background download: v9 still takes control within seconds, the path screen works, and offline a
    tier whose files are not saved yet shows the panel; back online Retry starts it.
 5) no page errors, console errors, failed requests or HTTP errors while online, apart from the known lookups listed in
    KNOWN (the local hub on localhost:8094, the hub folder next to the game, and two files the game asks for that do
@@ -25,10 +26,9 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BEFORE = "ff80867"                                   # the live version (sw.js ecos-v7)
+BEFORE = "b29ae3a"                                   # the live version (sw.js ecos-v8)
 PROF = r"C:\t\ec"
-FIX = json.load(open(os.path.join(HERE, "tests", "returning-player-v6.json"), encoding="utf-8"))["keys"]
-OTHERS = ["setu-shilpa-v12", "bridgeworks-campus-v18"]
+OTHERS = ["setu-shilpa-v13", "bridgeworks-campus-v19"]
 TXT = {"en": ("This needs an internet connection the first time you open it.", "Retry", "Back"),
        "hi": ("पहली बार खोलने पर इसके लिए इंटरनेट कनेक्शन चाहिए।", "फिर से कोशिश करें", "वापस"),
        "bn": ("প্রথমবার খোলার সময় ইন্টারনেট সংযোগ লাগবে।", "আবার চেষ্টা করো", "ফিরে যাও")}
@@ -93,22 +93,25 @@ def browser(pw, dev, name):
 
 def page(c): return c.pages[0] if c.pages else c.new_page()
 def paths(p): p.wait_for_selector("#paths:not([hidden]) .path-card", timeout=60000)
-def keys(p): return p.evaluate("(ks) => Object.fromEntries(ks.map((k) => [k, localStorage.getItem(k)]))", list(FIX))
+def keys(p):
+    """The three save keys: ecos-profiles-v2, ecos-progress-v2:<id> and ecos-synthetica-v1, exactly as stored."""
+    return p.evaluate("""() => Object.fromEntries(Object.keys(localStorage).filter((k) => k === 'ecos-profiles-v2'
+      || k.startsWith('ecos-progress-v2:') || k === 'ecos-synthetica-v1').sort().map((k) => [k, localStorage.getItem(k)]))""")
 def cache_names(p): return p.evaluate("caches.keys()")
-def cached(p): return set(p.evaluate("caches.open('ecos-v8').then((c) => c.keys()).then((ks) => ks.map((r) => r.url))"))
-def wait_v8(p, t=120):
+def cached(p): return set(p.evaluate("caches.open('ecos-v9').then((c) => c.keys()).then((ks) => ks.map((r) => r.url))"))
+def wait_v9(p, t=120):
     end = time.time() + t
     while time.time() < end:
         s = p.evaluate("""(async () => { const r = await navigator.serviceWorker.getRegistration();
           return { active: !!(r && r.active && navigator.serviceWorker.controller), names: await caches.keys(),
-                   v8: r && r.active ? (await (await fetch(r.active.scriptURL, { cache: 'no-store' })).text()).includes("'ecos-v8'") : false }; })()""")
-        if s["active"] and s["v8"] and "ecos-v8" in s["names"] and "ecos-v7" not in s["names"] and not p.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!(r.installing || r.waiting))"):
+                   v9: r && r.active ? (await (await fetch(r.active.scriptURL, { cache: 'no-store' })).text()).includes("'ecos-v9'") : false }; })()""")
+        if s["active"] and s["v9"] and "ecos-v9" in s["names"] and "ecos-v8" not in s["names"] and not p.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!(r.installing || r.waiting))"):
             return True
         time.sleep(0.5)
     print("     (worker state:", s, ")")
     return False
 def wait_all(p, t=120):
-    """The background files download after v8 takes over: wait until every file is saved."""
+    """The background files download after v9 takes over: wait until every file is saved."""
     end = time.time() + t
     while time.time() < end:
         if all(url_of(f) in cached(p) for f in ALL): return True
@@ -117,7 +120,7 @@ def wait_all(p, t=120):
 def offline(c, st, on): c.set_offline(on); st["quiet"] = on
 def forget(c, p, files):
     """Remove files from the worker cache AND the browser's HTTP cache, as if never downloaded."""
-    p.evaluate("(fs) => caches.open('ecos-v8').then((c) => Promise.all(fs.map((f) => c.delete(f))))", files)
+    p.evaluate("(fs) => caches.open('ecos-v9').then((c) => Promise.all(fs.map((f) => c.delete(f))))", files)
     cdp = c.new_cdp_session(p); cdp.send("Network.clearBrowserCache"); cdp.detach()
 def url_of(f): return URL + ("" if f == "./" else f)
 def panel(p): return p.locator("#shellModal:not([hidden])")
@@ -175,33 +178,48 @@ def returning(pw, dev):
     SITE[0] = OLD
     c, st, _ = browser(pw, dev, "r"); p = page(c)
     p.goto(URL); paths(p)
-    p.evaluate("(fx) => { localStorage.clear(); for (const [k, v] of Object.entries(fx)) localStorage.setItem(k, v); }", FIX)
-    p.reload(); paths(p)
     p.wait_for_function("navigator.serviceWorker.controller", timeout=60000)
-    check(p.evaluate("caches.keys()") == ["ecos-v7"], f"{dev} returning: v7 is active with cache ecos-v7 {cache_names(p)}")
+    check(cache_names(p) == ["ecos-v8"], f"{dev} returning: the live v8 is active with cache ecos-v8 {cache_names(p)}")
     p.evaluate("(names) => Promise.all(names.map((n) => caches.open(n).then((c) => c.put('/' + n + '/probe.txt', new Response(n)))))", OTHERS)
+    # a save made by the live version itself, by real clicks
+    check(placement(p, "scientist").find("is open now") > 0, f"{dev} returning: on v8, the Scientist placement test passes")
+    p.click("#btnWho"); p.select_option(".pf-cls", "9"); p.click("#pfClose")
+    p.click(".daily-btn"); p.wait_for_selector("#dailyBox [data-i]", timeout=30000)
+    p.locator("#dailyBox [data-i]").first.click(); p.click("#dailyClose")
+    check(play(p, "scientist", READY["scientist"]), f"{dev} returning: on v8, Eco Scientist starts")
+    press(p, "#btnBegin"); p.wait_for_timeout(800)
+    for _ in range(3):                                   # the form's intro
+        if p.locator("#dialog:not([hidden]) button").count(): p.locator("#dialog:not([hidden]) button").last.click(); p.wait_for_timeout(300)
+    # the Scientist save (ecos-synthetica-v1) is written by the game when an organism is scanned: Scan, as a player would
+    for _ in range(4):
+        press(p, "#btnScan")
+        try: p.wait_for_function("!!localStorage.getItem('ecos-synthetica-v1')", timeout=15000); break
+        except Exception: pass
+    p.goto(URL); paths(p)
     before = keys(p)
-    check(before == FIX, f"{dev} returning: v7 loaded the fixture save unchanged")
-    check("Asha" in p.inner_text("#paths .who"), f"{dev} returning: v7 shows the fixture player")
+    name = json.loads(before.get("ecos-profiles-v2", "{}")).get("list", [{}])[0].get("name", "?")
+    check(len(before) == 3 and all(before.values()) and '"tier"' in before.get("ecos-synthetica-v1", "")
+          and '"scientist":true' in before.get("ecos-profiles-v2", ""),
+          f"{dev} returning: v8 wrote the three save keys {[(k, len(v)) for k, v in before.items()]}")
     # the update
     SITE[0] = HERE
     p.reload(); paths(p)
     # Chrome checks sw.js for a new version on its own schedule (not on every quick reload): ask now, as it later would
     p.evaluate("navigator.serviceWorker.getRegistration().then((r) => r.update())")
-    check(wait_v8(p), f"{dev} returning: v8 installs, activates and takes control")
+    check(wait_v9(p), f"{dev} returning: v9 installs, activates and takes control")
     p.reload(); paths(p)
     names = cache_names(p)
-    check("ecos-v7" not in names and "ecos-v8" in names, f"{dev} returning: ecos-v7 deleted, ecos-v8 active {names}")
+    check("ecos-v8" not in names and "ecos-v9" in names, f"{dev} returning: ecos-v8 deleted, ecos-v9 active {names}")
     check(all(n in names for n in OTHERS), f"{dev} returning: the other games' caches are kept {[n for n in names if n in OTHERS]}")
     check(p.evaluate("(ns) => Promise.all(ns.map((n) => caches.open(n).then((c) => c.match('/' + n + '/probe.txt')).then((r) => r && r.text()))).then((t) => t.join(','))", OTHERS) == ",".join(OTHERS),
           f"{dev} returning: the other games' cached files are intact")
     wait_all(p); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
-    check(not miss, f"{dev} returning: all {len(ALL)} core and background files are in ecos-v8 {miss[:5]}")
+    check(not miss, f"{dev} returning: all {len(ALL)} core and background files are in ecos-v9 {miss[:5]}")
     check(not any(u.endswith(".mp3") for u in have), f"{dev} returning: no mp3 downloaded in the background")
     after = keys(p)
     check(after == before, f"{dev} returning: the three save keys are byte-identical after the update")
-    for k in FIX: check(after.get(k) == FIX[k], f"{dev} returning:   {k} identical ({len(FIX[k])} bytes)")
-    check("Asha" in p.inner_text("#paths .who") and "Class 11" in p.inner_text("#paths .who"), f"{dev} returning: same player and class on the path screen")
+    for k in before: check(after.get(k) == before[k], f"{dev} returning:   {k} identical ({len(before[k])} bytes)")
+    check(name in p.inner_text("#paths .who"), f"{dev} returning: same player ({name}) on the path screen")
     check(p.locator("[data-play=scientist]").count() == 1, f"{dev} returning: Eco Scientist is still open")
     offline(c, st, True); p.reload(); paths(p)
     check(placement(p, "professional").find("is open now") > 0, f"{dev} returning: offline, the Professional placement test loads and passes")
@@ -214,9 +232,9 @@ def new_player(pw, dev):
     SITE[0] = HERE
     c, st, _ = browser(pw, dev, "n"); p = page(c)
     p.goto(URL); paths(p)
-    check(wait_v8(p), f"{dev} new: v8 installs and takes control on the first visit")
+    check(wait_v9(p), f"{dev} new: v9 installs and takes control on the first visit")
     wait_all(p); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
-    check(not miss, f"{dev} new: all {len(ALL)} core and background files are in ecos-v8 {miss[:5]}")
+    check(not miss, f"{dev} new: all {len(ALL)} core and background files are in ecos-v9 {miss[:5]}")
     offline(c, st, True); p.reload(); paths(p)
     check(placement(p, "scientist").find("is open now") > 0, f"{dev} new: offline, the Scientist placement test loads and passes")
     check(placement(p, "professional").find("is open now") > 0, f"{dev} new: offline, the Professional placement test passes")
@@ -301,8 +319,8 @@ def slow_background(pw, dev):
     c, st, _ = browser(pw, dev, "s"); p = page(c)
     t0 = time.time()
     p.goto(URL); paths(p)
-    took_ok = wait_v8(p, 20); took = time.time() - t0
-    check(took_ok and took < 20, f"{dev} slow: v8 takes control in {took:.1f} s while 3 background files take 60 s and one fails")
+    took_ok = wait_v9(p, 20); took = time.time() - t0
+    check(took_ok and took < 20, f"{dev} slow: v9 takes control in {took:.1f} s while 3 background files take 60 s and one fails")
     have = cached(p)
     check(all(url_of(f) in have for f in LISTS["CORE"]), f"{dev} slow: all {len(LISTS['CORE'])} core files are saved")
     check(not any(url_of(f) in have for f in SLOWF), f"{dev} slow: the slow background files are still downloading")
