@@ -69,8 +69,10 @@ function names(keys) {
   const pf = JSON.parse(keys['ecos-profiles-v2'] || '{"list":[]}').list.map((p) => p.id);
   return Object.keys(keys).map((k) => pf.reduce((s, id, i) => s.split(id).join(`<id${i + 1}>`), k)).sort();
 }
-// every field path with its type; maps whose keys are data (ids, question keys) are '*', arrays are '[]'
-const DATA_MAPS = /(^|\.)(attempts|answered)$/;
+// every field path with its type; maps whose keys are data (question keys, badge names) are '*', arrays are '[]'.
+// A data map may be empty in one run and not in the other (e.g. the Plants badge is earned only when the randomly
+// placed first option of the check happens to be right), so a '*' path present on one side only is not a difference.
+const DATA_MAPS = /(^|\.)(attempts|answered|badges)$/;
 function shape(v, at = '', out = new Map()) {
   const add = (t) => { if (!out.has(at)) out.set(at, new Set()); out.get(at).add(t); };
   if (v === null) add('null');
@@ -83,7 +85,7 @@ function shape(v, at = '', out = new Map()) {
 function sameShape(a, b) {
   const bad = [];
   for (const p of new Set([...a.keys(), ...b.keys()])) {
-    if (!a.has(p) || !b.has(p)) { bad.push(`${p} only in ${a.has(p) ? 'fixture' : 'fresh run'}`); continue; }
+    if (!a.has(p) || !b.has(p)) { if (!p.includes('.*')) bad.push(`${p} only in ${a.has(p) ? 'fixture' : 'fresh run'}`); continue; }
     const x = [...a.get(p)].filter((t) => t !== 'null').sort().join('|'), y = [...b.get(p)].filter((t) => t !== 'null').sort().join('|');
     if (x && y && x !== y) bad.push(`${p}: ${x} vs ${y}`);
   }
