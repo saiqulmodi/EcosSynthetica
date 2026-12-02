@@ -71,7 +71,9 @@ function names(keys) {
 }
 // every field path with its type; maps whose keys are data (question keys, badge names) are '*', arrays are '[]'.
 // A data map may be empty in one run and not in the other (e.g. the Plants badge is earned only when the randomly
-// placed first option of the check happens to be right), so a '*' path present on one side only is not a difference.
+// placed first option of the check happens to be right). So a path on one side only is accepted ONLY when it is
+// directly under a data map (<map>.*) and that same map exists and is empty on the other side; any other one-sided
+// path, including fields nested deeper inside those maps (<map>.*.field), is a difference.
 const DATA_MAPS = /(^|\.)(attempts|answered|badges)$/;
 function shape(v, at = '', out = new Map()) {
   const add = (t) => { if (!out.has(at)) out.set(at, new Set()); out.get(at).add(t); };
@@ -82,16 +84,39 @@ function shape(v, at = '', out = new Map()) {
   return out;
 }
 // same paths; at each path the same types, where null may stand for a value not set yet (e.g. attempts.*.due)
+// a data map at path m that exists (an object) and has no entries
+const emptyMap = (s, m) => !!(s.has(m) && s.get(m).has('object')) && ![...s.keys()].some((k) => k.startsWith(`${m}.*`));
 function sameShape(a, b) {
   const bad = [];
   for (const p of new Set([...a.keys(), ...b.keys()])) {
-    if (!a.has(p) || !b.has(p)) { if (!p.includes('.*')) bad.push(`${p} only in ${a.has(p) ? 'fixture' : 'fresh run'}`); continue; }
+    if (!a.has(p) || !b.has(p)) {
+      const other = a.has(p) ? b : a, m = p.endsWith('.*') ? p.slice(0, -2) : '';
+      if (!(m && DATA_MAPS.test(m) && emptyMap(other, m))) bad.push(`${p} only in ${a.has(p) ? 'fixture' : 'fresh run'}`);
+      continue;
+    }
     const x = [...a.get(p)].filter((t) => t !== 'null').sort().join('|'), y = [...b.get(p)].filter((t) => t !== 'null').sort().join('|');
     if (x && y && x !== y) bad.push(`${p}: ${x} vs ${y}`);
   }
   return bad;
 }
 function parse(s) { try { return JSON.parse(s); } catch (e) { return s; } }
+
+// self-check of the rule above, on fixed made-up values (no browser, no chance involved)
+{
+  const cmp = (x, y) => sameShape(shape(x), shape(y));
+  const att = (f) => ({ attempts: { 'ex:plants:1': { n: 1, [f]: 0, step: 0, due: null } } });
+  check('self-check: badges.plants on one side, empty badges on the other -> same shape',
+    cmp({ badges: { plants: '2026-12-02T00:00:00.000Z' } }, { badges: {} }).length === 0);
+  const renamed = cmp(att('wrong'), att('wrongX'));
+  check('self-check: attempts.*.wrong renamed to attempts.*.wrongX -> a difference',
+    renamed.includes('.attempts.*.wrong only in fixture') && renamed.includes('.attempts.*.wrongX only in fresh run'), renamed.join('; '));
+  check('self-check: a field nested deeper under an empty map on the other side -> a difference',
+    cmp(att('wrong'), { attempts: {} }).some((x) => x.startsWith('.attempts.*.')));
+  check('self-check: badges.plants on one side, badges missing on the other -> a difference',
+    cmp({ badges: { plants: 'x' } }, {}).length > 0);
+  check('self-check: different value types under a data map (string vs number) -> a difference',
+    cmp({ badges: { plants: 'x' } }, { badges: { water: 1 } }).length > 0);
+}
 
 if (args.includes('--static')) {
   console.log('(fresh run skipped: --static)');
@@ -111,6 +136,8 @@ if (args.includes('--static')) {
     const pf = (keys) => JSON.parse(keys['ecos-profiles-v2']).list.map((p) => p.id);
     const norm = (keys) => Object.fromEntries(Object.entries(keys).map(([k, v]) => [pf(keys).reduce((s, id, i) => s.split(id).join(`<id${i + 1}>`), k), v]));
     const A = norm(K), B = norm(fresh.keys);
+    const earned = (keys) => Object.entries(keys).filter(([k, v]) => k.startsWith('ecos-progress-v2:') && ((parse(v) || {}).badges || {}).plants).map(([k]) => k);
+    console.log(`     fresh run earned badges.plants: ${earned(B).length ? 'yes (' + earned(B).join(', ') + ')' : 'no'}; fixture: ${earned(A).length ? 'yes (' + earned(A).join(', ') + ')' : 'no'}`);
     for (const n of Object.keys(A).sort()) {
       if (!(n in B)) continue;
       const bad = sameShape(shape(parse(A[n])), shape(parse(B[n])));
