@@ -26,6 +26,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scan_walk import scan_and_walk
+from qserver import QueueServer
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEFORE = "b29ae3a"                                   # the live version (sw.js ecos-v8)
@@ -68,7 +69,7 @@ class Switch(SimpleHTTPRequestHandler):
         if f in FAIL: self.send_error(500); return
         if f in SLOW: time.sleep(SLOW[f])
         super().do_GET()
-srv = ThreadingHTTPServer(("127.0.0.1", 0), Switch)
+srv = QueueServer(("127.0.0.1", 0), Switch)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_address[1]}/"
 

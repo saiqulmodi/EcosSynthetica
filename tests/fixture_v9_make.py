@@ -25,6 +25,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scan_walk import scan_and_walk
+from qserver import QueueServer
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = "https://saiqulmodi.github.io/EcosSynthetica/"
@@ -60,7 +61,7 @@ else:
     class H(SimpleHTTPRequestHandler):
         def __init__(s, *x, **k): super().__init__(*x, directory=site, **k)
         def log_message(s, *x): pass
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv = QueueServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     URL = f"http://127.0.0.1:{srv.server_address[1]}/"
 

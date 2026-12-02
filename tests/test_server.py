@@ -14,6 +14,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 import ecos_server as es  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from qserver import QueueServer  # noqa: E402
 
 fails = 0
 def check(name, ok, info=""):
@@ -28,7 +30,7 @@ es.Handler.ai.client = None
 es.Handler.ai.calls = {}
 es.Handler.teacher_key = "secret-teacher"
 es.Handler.origins = set()
-srv = ThreadingHTTPServer(("127.0.0.1", 0), es.Handler)
+srv = QueueServer(("127.0.0.1", 0), es.Handler)
 port = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 

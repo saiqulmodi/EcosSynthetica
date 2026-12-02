@@ -16,6 +16,8 @@ workers are off here (tests/offline_browser.test.py covers the worker). Profiles
 import io, json, os, shutil, subprocess, sys, tarfile, tempfile, threading
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qserver import QueueServer
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = "b29ae3a"                                     # desktop must look exactly like this version
@@ -33,7 +35,7 @@ def serve(folder):
     class H(SimpleHTTPRequestHandler):
         def __init__(s, *a, **k): super().__init__(*a, directory=folder, **k)
         def log_message(s, *a): pass
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    srv = QueueServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}/"
 
 TEST_REV = sys.argv[1] if len(sys.argv) > 1 else None
