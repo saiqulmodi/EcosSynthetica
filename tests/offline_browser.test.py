@@ -130,11 +130,18 @@ def set_lang(p, l): p.click(f"#pathLang button[data-l={l}]")
 
 REAL_FAILS = []
 def press(p, sel):
-    """A real click. The NCERT hub bar that covered buttons on phones is removed (release 3c-fix), so the click must
-    work; if one still fails it is counted (REAL_FAILS), the keyboard is used so the run can go on, and the test fails."""
+    """A real click, and nothing else: a covered or failing click is reported (REAL_FAILS, with what covers the button)
+    and NOT pressed another way, so the test fails instead of hiding it."""
     try: p.click(sel, timeout=4000)
-    except Exception:
-        REAL_FAILS.append(sel); p.focus(sel); p.keyboard.press("Enter")
+    except Exception as e:
+        cover = p.evaluate("""(s) => { const b = document.querySelector(s); if (!b) return 'not found';
+          const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!r.width || !r.height) return 'not visible';
+          if (!e || e === b || b.contains(e)) return 'nothing covers it';
+          const h = e.closest('section,[id]') || e, hr = h.getBoundingClientRect();
+          return `covered by ${h.tagName.toLowerCase()}#${h.id} [${[hr.left, hr.top, hr.width, hr.height].map(Math.round)}]`; }""", sel)
+        REAL_FAILS.append(f"{sel} ({cover}; {str(e).splitlines()[0][:80]})")
+        print(f"     real click on {sel} failed: {cover}", flush=True)
 
 def placement(p, tier):
     """Real clicks through a placement test, picking the right answers."""
@@ -372,7 +379,7 @@ with sync_playwright() as pw:
         slow_background(pw, dev)
 srv.shutdown()
 print(f"real clicks that failed: {len(REAL_FAILS)} {sorted(set(REAL_FAILS))}")
-check(not REAL_FAILS, "every button pressed in the run took a real click (no keyboard fallback)")
+check(not REAL_FAILS, "every button pressed in the run took a real click (none covered or failing)")
 shutil.rmtree(TMP, ignore_errors=True); shutil.rmtree(PROF, ignore_errors=True)
 print(f"\n{fails} FAILED" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
