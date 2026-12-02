@@ -24,6 +24,8 @@ address. Service workers run for real. Profiles are SHORT folders (C:\\t\\ec\\..
 import io, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, time
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scan_walk import scan_and_walk
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEFORE = "b29ae3a"                                   # the live version (sw.js ecos-v8)
@@ -190,11 +192,11 @@ def returning(pw, dev):
     press(p, "#btnBegin"); p.wait_for_timeout(800)
     for _ in range(3):                                   # the form's intro
         if p.locator("#dialog:not([hidden]) button").count(): p.locator("#dialog:not([hidden]) button").last.click(); p.wait_for_timeout(300)
-    # the Scientist save (ecos-synthetica-v1) is written by the game when an organism is scanned: Scan, as a player would
-    for _ in range(4):
-        press(p, "#btnScan")
-        try: p.wait_for_function("!!localStorage.getItem('ecos-synthetica-v1')", timeout=15000); break
-        except Exception: pass
+    # the Scientist save (ecos-synthetica-v1) is written by the game when an organism is scanned: Scan, as a player would,
+    # walking to the scan target until it is in range (tests/scan_walk.py); a covered Scan is reported, never keyed
+    sc = scan_and_walk(p, "ecos-synthetica-v1")
+    print(f"     ({dev} returning: first Scan target {sc['first']} units away, Scan pressed {sc['presses']}x, dialogs closed {sc['dialogs']})", flush=True)
+    if not sc["saved"]: check(False, f"{dev} returning: on v8, Scan did not save the Scientist game: {sc['why']}")
     p.goto(URL); paths(p)
     before = keys(p)
     name = json.loads(before.get("ecos-profiles-v2", "{}")).get("list", [{}])[0].get("name", "?")

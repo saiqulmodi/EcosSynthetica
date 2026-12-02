@@ -12,7 +12,8 @@ Clicks, in order:
  2) Eco Scientist placement test with the right answers (passes, placement.scientist); today's nature question (first
     option); Eco Explorer -> Plants: story cards, the 3D mission (plant and water 3 trees by tapping the glowing goals),
     the 3-question check (first option each), Home, then the site is opened again (on this version the map panel covers
-    the Back button); Eco Scientist -> Begin -> Scan until the game saves;
+    the Back button); Eco Scientist -> Begin -> Scan, walking to the scan target until it is in range
+    (tests/scan_walk.py), until the game saves;
  3) Change player -> New player 'Ravi', Class 12 (second profile, key ecos-synthetica-v1:<id>): the same steps;
  4) Change player -> Asha again (active profile = the first one);
  5) the path screen's Q/A Bank link (new tab) -> Register (name filled in from the game) -> Eco Professional tab:
@@ -22,6 +23,8 @@ import argparse, io, json, os, shutil, subprocess, sys, tarfile, tempfile, threa
 from datetime import datetime
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scan_walk import scan_and_walk
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIVE = "https://saiqulmodi.github.io/EcosSynthetica/"
@@ -119,14 +122,10 @@ def scientist(p, key):
     p.click("#btnBegin"); p.wait_for_timeout(800)
     for _ in range(3):                                                   # the form's intro
         if p.locator("#dialog:not([hidden]) button").count(): p.locator("#dialog:not([hidden]) button").last.click(); p.wait_for_timeout(300)
-    for _ in range(6):                                                   # the game saves when an organism is scanned
-        for _ in range(3):                                               # an intro that opened late: its button, as a player would
-            if p.locator("#dialog:not([hidden]) button").count(): p.locator("#dialog:not([hidden]) button").last.click(); p.wait_for_timeout(300)
-        p.click("#btnScan")
-        try: p.wait_for_function("(k) => !!localStorage.getItem(k)", arg=key, timeout=15000); break
-        except Exception: pass
-    if not p.evaluate("(k) => !!localStorage.getItem(k)", key): sys.exit(f"Scientist: no save under {key}")
-    log(f"Scientist scan saved ({key})")
+    # the game saves when an organism is scanned: Scan, walking to the target until it is in range (tests/scan_walk.py)
+    sc = scan_and_walk(p, key)
+    if not sc["saved"]: sys.exit(f"Scientist: no save under {key}: {sc['why']}")
+    log(f"Scientist scan saved ({key}; first Scan target {sc['first']} units away)")
     p.goto(URL); paths(p)
 
 def new_player(p, name, cls):
