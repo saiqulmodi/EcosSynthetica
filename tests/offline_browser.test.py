@@ -112,13 +112,61 @@ def wait_v9(p, t=120):
         time.sleep(0.5)
     print("     (worker state:", s, ")")
     return False
-def wait_all(p, t=120):
-    """The background files download after v9 takes over: wait until every file is saved."""
+def wait_all(p, t=120, log=None):
+    """The background files download after v9 takes over: wait until every file is saved. The cache is read ONCE per
+    check. With a BgLog, each file still missing at the deadline is printed with its network log and the worker state."""
     end = time.time() + t
-    while time.time() < end:
-        if all(url_of(f) in cached(p) for f in ALL): return True
+    while True:
+        have = cached(p)
+        miss = [f for f in ALL if url_of(f) not in have]
+        if not miss: return True
+        if time.time() >= end: break
         time.sleep(0.5)
+    if log: log.report(p, miss)
     return False
+
+class BgLog:
+    """The page's network log for the core and background files (Playwright context events, which include the service
+    worker's own requests) and the worker's state (CDP ServiceWorker), from the moment it is made. Prints only when
+    report() is called, i.e. only when a file is still missing at the deadline."""
+    def __init__(self, c, p):
+        self.c, self.t0, self.rows, self.sw, self.files = c, time.time(), [], {}, set(ALL)
+        self.cdp = c.new_cdp_session(p)
+        self.cdp.on("ServiceWorker.workerVersionUpdated", self._sw)
+        self.cdp.send("ServiceWorker.enable")
+        self.h = {"request": self._req, "requestfinished": self._fin, "requestfailed": self._fail}
+        for ev, fn in self.h.items(): c.on(ev, fn)
+    def _t(self): return round(time.time() - self.t0, 2)
+    def _sw(self, e):
+        for v in e.get("versions", []):
+            self.sw[v.get("versionId")] = {"script": (v.get("scriptURL") or "").replace(URL, ""), "status": v.get("status"), "running": v.get("runningStatus"), "at": self._t()}
+    def _req(self, r):
+        f = r.url.split("?")[0].replace(URL, "") or "./"
+        if f in self.files:
+            self.rows.append({"r": r, "file": f, "start": self._t(), "end": None, "status": None, "failure": None, "worker": r.service_worker is not None})
+    def _row(self, r): return next((x for x in reversed(self.rows) if x["r"] is r), None)
+    def _fin(self, r):
+        x = self._row(r)
+        if x: resp = r.response(); x["end"] = self._t(); x["status"] = resp.status if resp else None
+    def _fail(self, r):
+        x = self._row(r)
+        if x: x["end"] = self._t(); x["failure"] = r.failure
+    def report(self, p, miss):
+        print(f"     {len(miss)} file(s) still missing at the deadline (network log from the update on; times in s since then):", flush=True)
+        for f in miss:
+            rows = [x for x in self.rows if x["file"] == f]
+            print(f"       {f}:" + ("" if rows else " never requested"), flush=True)
+            for x in rows:
+                print(f"         requested {x['start']} by the {'worker' if x['worker'] else 'page'}, "
+                      + (f"ended {x['end']}, status {x['status']}" if x["end"] is not None and not x["failure"] else
+                         f"ended {x['end']}, failed: {x['failure']}" if x["failure"] else "not finished"), flush=True)
+        reg = p.evaluate("""navigator.serviceWorker.getRegistration().then((r) => r ? { active: r.active && r.active.state,
+          waiting: r.waiting && r.waiting.state, installing: r.installing && r.installing.state, controller: !!navigator.serviceWorker.controller } : null)""")
+        print(f"       worker state at {self._t()}: registration {reg}; versions {list(self.sw.values())}", flush=True)
+    def close(self):
+        for ev, fn in self.h.items(): self.c.remove_listener(ev, fn)
+        try: self.cdp.detach()
+        except Exception: pass
 def offline(c, st, on): c.set_offline(on); st["quiet"] = on
 def forget(c, p, files):
     """Remove files from the worker cache AND the browser's HTTP cache, as if never downloaded."""
@@ -210,7 +258,8 @@ def returning(pw, dev):
     check(len(before) == 3 and all(before.values()) and '"tier"' in before.get("ecos-synthetica-v1", "")
           and '"scientist":true' in before.get("ecos-profiles-v2", ""),
           f"{dev} returning: v8 wrote the three save keys {[(k, len(v)) for k, v in before.items()]}")
-    # the update
+    # the update (the background files' network log starts here, as the worker downloads them from activation on)
+    bg = BgLog(c, p)
     SITE[0] = HERE
     p.reload(); paths(p)
     # Chrome checks sw.js for a new version on its own schedule (not on every quick reload): ask now, as it later would
@@ -222,7 +271,7 @@ def returning(pw, dev):
     check(all(n in names for n in OTHERS), f"{dev} returning: the other games' caches are kept {[n for n in names if n in OTHERS]}")
     check(p.evaluate("(ns) => Promise.all(ns.map((n) => caches.open(n).then((c) => c.match('/' + n + '/probe.txt')).then((r) => r && r.text()))).then((t) => t.join(','))", OTHERS) == ",".join(OTHERS),
           f"{dev} returning: the other games' cached files are intact")
-    wait_all(p); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
+    wait_all(p, log=bg); bg.close(); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
     check(not miss, f"{dev} returning: all {len(ALL)} core and background files are in ecos-v9 {miss[:5]}")
     check(not any(u.endswith(".mp3") for u in have), f"{dev} returning: no mp3 downloaded in the background")
     after = keys(p)
