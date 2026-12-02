@@ -14,7 +14,9 @@ const check = (name, ok, info = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${
 
 // ---------- load sw.js with stand-ins ----------
 const ORIGIN = 'https://example.test/EcosSynthetica/';
-function load({ net = () => new Response('x', { status: 200 }), start = [], stores = new Map(start.map((k) => [k, new Map()])) } = {}) {
+// timers: 'fast' (default) runs sw.js's setTimeout callbacks at once; 'manual' holds them until w.flush() (never
+// flushing = the browser stopped the worker before the retry). Every delay sw.js asks for is kept in w.delays.
+function load({ net = () => new Response('x', { status: 200 }), start = [], stores = new Map(start.map((k) => [k, new Map()])), timers = 'fast' } = {}) {
   const store = (k) => { if (!stores.has(k)) stores.set(k, new Map()); return stores.get(k); };
   const key = (r) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).href;
   const log = [];
@@ -41,8 +43,11 @@ function load({ net = () => new Response('x', { status: 200 }), start = [], stor
   };
   // relative paths resolve against the worker's address, as in a browser
   const Req = class extends Request { constructor(u, init) { super(typeof u === 'string' ? new URL(u, ORIGIN) : u, init); } };
-  const ctx = { self, caches, fetch: doFetch, Request: Req, Response, URL, Promise, console };
-  vm.runInNewContext(`${read('sw.js')}\n;this.__L = { CACHE, CORE, BACKGROUND };`, ctx);
+  const delays = [], held = [];
+  const fakeTimeout = (fn, ms) => { delays.push(ms); if (timers === 'manual') held.push(fn); else setTimeout(fn, 0); return delays.length; };
+  const flush = () => { const fns = held.splice(0); fns.forEach((fn) => fn()); return fns.length; };
+  const ctx = { self, caches, fetch: doFetch, Request: Req, Response, URL, Promise, console, setTimeout: fakeTimeout };
+  vm.runInNewContext(`${read('sw.js')}\n;this.__L = { CACHE, CORE, BACKGROUND, SW_BUILD };`, ctx);
   const fire = async (type, extra = {}) => {
     let p = null; let responded = null;
     const ev = { ...extra, responded: false, waitUntil: (x) => { p = x; }, respondWith: (x) => { ev.responded = true; responded = x; } };
@@ -51,7 +56,7 @@ function load({ net = () => new Response('x', { status: 200 }), start = [], stor
     if (type !== 'fetch') await p;          // a fetch's waitUntil is the background download: not waited on here
     return { res, ev, bg: p };
   };
-  return { L: ctx.__L, stores, store, events, fire, log };
+  return { L: ctx.__L, stores, store, events, fire, log, delays, held, flush };
 }
 
 const { L } = load();
@@ -59,6 +64,7 @@ const ALL = [...L.CORE, ...L.BACKGROUND];
 
 // ---------- the lists ----------
 check('cache name is ecos-v9', L.CACHE === 'ecos-v9');
+check('build is v9.1 (SW_BUILD), the cache name unchanged', L.SW_BUILD === 'v9.1');
 const missing = ALL.filter((f) => f !== './' && !fs.existsSync(path.join(ROOT, f)));
 check('every CORE and background path exists in the repo', !missing.length, missing.join(', '));
 check('no path is listed twice', new Set(ALL).size === ALL.length);
@@ -161,6 +167,60 @@ const href = (f) => new URL(f, ORIGIN).href;
   await bg;
   check('the next worker start fetches only the 3 files still missing', w2.log.filter((r) => r.cache === 'reload').length === 3 && w2.store('ecos-v9').size === ALL.length,
     `${w2.log.filter((r) => r.cache === 'reload').length} fetched`);
+}
+
+// ---------- background retries (v9.1): a failed file is tried twice more, after 5 s and 20 s ----------
+{
+  const SOUND = href('js/Sound.js'), n = (w) => w.log.filter((r) => r.url === SOUND).length;
+  // fails once, then answers: saved after one retry
+  let k = 0;
+  const w = load({ net: (r) => (r.url === SOUND && k++ === 0 ? new Response('busy', { status: 503 }) : new Response('x', { status: 200 })) });
+  await w.fire('install'); await w.fire('activate');
+  check('a background file that fails once is saved by the first retry (2 requests)', await until(() => w.store('ecos-v9').has(SOUND)) && n(w) === 2
+    && w.store('ecos-v9').size === ALL.length, `${n(w)} requests, ${w.store('ecos-v9').size} stored`);
+  check('  the retry waited 5 s', JSON.stringify(w.delays) === '[5000]', JSON.stringify(w.delays));
+  check('  only the failed file was requested again', w.log.length === ALL.length + 1, String(w.log.length));
+}
+{
+  const SOUND = href('js/Sound.js'), n = (w) => w.log.filter((r) => r.url === SOUND).length;
+  // fails every time: exactly 3 requests, then it stays missing
+  const w = load({ net: (r) => (r.url === SOUND ? new Response('busy', { status: 503 }) : new Response('x', { status: 200 })) });
+  await w.fire('install'); await w.fire('activate');
+  await until(() => n(w) >= 3); await new Promise((r) => setTimeout(r, 50));
+  check('a background file that fails every time is requested exactly 3 times', n(w) === 3, `${n(w)} requests`);
+  check('  the retries waited 5 s, then 20 s', JSON.stringify(w.delays) === '[5000,20000]', JSON.stringify(w.delays));
+  check('  it stays missing; every other file is saved', !w.store('ecos-v9').has(SOUND) && w.store('ecos-v9').size === ALL.length - 1);
+}
+{
+  // no re-download: files already saved are never requested; a file the page saved while its retry waited is not fetched again
+  const SOUND = href('js/Sound.js'), n = (w) => w.log.filter((r) => r.url === SOUND).length;
+  const stores = new Map([['ecos-v9', new Map(ALL.filter((f) => f !== 'js/Sound.js').map((f) => [href(f), new Response('old', { status: 200 })]))]]);
+  let k = 0;
+  const w = load({ stores, timers: 'manual', net: (r) => (r.url === SOUND && k++ === 0 ? new Response('busy', { status: 503 }) : new Response('x', { status: 200 })) });
+  const { bg } = await w.fire('fetch', { request: req('index.html') });
+  await until(() => w.held.length === 1);
+  check('files already saved are not requested again (only the missing one, and the page)', w.log.filter((r) => r.cache === 'reload').map((r) => r.url).join() === SOUND
+    && w.log.length === 2, w.log.map((r) => r.url.replace(ORIGIN, '')).join(', '));
+  await w.fire('fetch', { request: req('js/Sound.js') });                       // the page asks for it online meanwhile
+  await until(() => w.store('ecos-v9').has(SOUND));
+  w.flush(); await bg;
+  check('  a file the page saved while the retry waited is not fetched again', n(w) === 2 && w.log.filter((r) => r.url === SOUND && r.cache === 'reload').length === 1,
+    `${n(w)} requests`);
+}
+{
+  // the browser stops the worker before the retry: the next worker start fetches the file
+  const SOUND = href('js/Sound.js'), n = (w) => w.log.filter((r) => r.url === SOUND).length;
+  let k = 0;
+  const net = (r) => (r.url === SOUND && k++ === 0 ? new Response('busy', { status: 503 }) : new Response('x', { status: 200 }));
+  const w = load({ net, timers: 'manual' });
+  await w.fire('install'); await w.fire('activate');
+  await until(() => w.held.length === 1);
+  check('a pending retry never delays install or activation', w.events.includes('skipWaiting') && w.events.includes('claim') && !w.store('ecos-v9').has(SOUND));
+  const w2 = load({ net, stores: w.stores });                                  // w is never flushed: stopped mid-retry
+  const { bg } = await w2.fire('fetch', { request: req('index.html') });
+  await bg;
+  check('worker stopped mid-retry: the next worker start fetches the file (once) and saves it', w2.store('ecos-v9').has(SOUND)
+    && n(w2) === 1 && w2.store('ecos-v9').size === ALL.length, `${n(w2)} requests in the new worker`);
 }
 
 // ---------- activate ----------

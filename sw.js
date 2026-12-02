@@ -7,6 +7,8 @@
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
 const CACHE = 'ecos-v9';
+// Build of this worker file: tells v9.1 (background retries) from v9 while the cache name stays ecos-v9; not used by the code.
+const SW_BUILD = 'v9.1';
 
 // Core: the path screen and everything js/main.js imports at startup. All must succeed, or v7 stays active.
 const CORE = [
@@ -55,12 +57,19 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map(fresh))).then(() => self.skipWaiting()));
 });
 
-// The background files not saved yet, once per worker start; never rejects. Each fetch keeps the worker awake for it
-// (waitUntil), so a download cut short by the browser carries on the next time the worker starts.
+// The background files not saved yet, once per worker start; never rejects. A file that fails is tried twice more
+// (after 5 s and 20 s), each time only if it is still not saved. Each fetch keeps the worker awake for it (waitUntil),
+// so a download cut short by the browser carries on the next time the worker starts.
+const RETRY_MS = [5000, 20000];
+const later = (ms) => new Promise((r) => setTimeout(r, ms));
+function saveOne(c, u, left = RETRY_MS) {
+  return c.match(u).then((hit) => hit || c.add(fresh(u)).catch((err) =>
+    (left.length ? later(left[0]).then(() => saveOne(c, u, left.slice(1))) : Promise.reject(err))));
+}
 let filling = null;
 function fillBackground() {
   if (!filling) {
-    filling = caches.open(CACHE).then((c) => Promise.allSettled(BACKGROUND.map((u) => c.match(u).then((hit) => hit || c.add(fresh(u))))))
+    filling = caches.open(CACHE).then((c) => Promise.allSettled(BACKGROUND.map((u) => saveOne(c, u))))
       .catch(() => {});
   }
   return filling;
