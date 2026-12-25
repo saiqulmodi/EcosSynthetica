@@ -93,8 +93,43 @@ class ProfessionalGame {
     const m = this.$('proMain');
     if (!m) return;
     m.style.zoom = '';
+    m.querySelectorAll('.pg-bar').forEach((x) => x.remove());
+    m.querySelectorAll('.pg-off').forEach((x) => x.classList.remove('pg-off'));
     const room = this.root.clientHeight - m.offsetTop - 12, need = m.scrollHeight;   // 12 px: rounding and bottom padding
+    if (room > 0 && need > room / 0.88 && this.pages(m, room)) return;
     if (room > 0 && need > room + 2) m.style.zoom = String(Math.max(0.7, room / need));
+  }
+
+  // 25-Dec (#40): a case step too tall to stay readable on this screen is shown as short pages with ‹ 1 / 2 ›
+  pages(m, room) {
+    const step = m.querySelector('.pro-step:not([hidden])');
+    if (!step) return false;
+    const blocks = [...step.querySelectorAll('.pro-dec, .pro-chart, .pro-sec.out > .pro-table, .pro-sec')]
+      .filter((el) => !(el.classList.contains('pro-sec') && el.querySelector('.pro-dec, .pro-chart')));
+    if (blocks.length < 2) return false;
+    const bar = document.createElement('div');
+    bar.className = 'pg-bar';
+    bar.innerHTML = '<button class="btn" data-pg="-1" aria-label="previous page">‹</button><span></span><button class="btn" data-pg="1" aria-label="next page">›</button>';
+    step.appendChild(bar);
+    const limit = room / 0.94;
+    const pages = [[]];
+    blocks.forEach((el) => el.classList.add('pg-off'));
+    blocks.forEach((el) => {
+      el.classList.remove('pg-off');
+      const last = pages[pages.length - 1];
+      if (last.length && m.scrollHeight > limit) { last.forEach((x) => x.classList.add('pg-off')); pages.push([el]); } else last.push(el);
+    });
+    const n = (this.pg = Math.max(0, Math.min(this.pg || 0, pages.length - 1)));
+    pages.forEach((p, i) => p.forEach((el) => el.classList.toggle('pg-off', i !== n)));
+    if (pages.length < 2) { bar.remove(); return false; }
+    bar.querySelector('span').textContent = `${n + 1} / ${pages.length}`;
+    bar.querySelectorAll('[data-pg]').forEach((b) => {
+      const to = n + Number(b.dataset.pg);
+      b.disabled = to < 0 || to >= pages.length;
+      b.onclick = () => { this.pg = to; this.fit(); };
+    });
+    if (m.scrollHeight > room + 2) m.style.zoom = String(Math.max(0.7, room / m.scrollHeight));
+    return true;
   }
 
   go(view) { this.view = view; this.choiceFor = null; this.redraw(); window.scrollTo(0, 0); this.root.scrollTop = 0; }
@@ -201,6 +236,7 @@ class ProfessionalGame {
   setStep(n) {
     if (n >= 3 && !this.result) n = 2;
     this.step = n;
+    this.pg = 0;
     const main = this.$('proMain');
     main.querySelectorAll('.pro-step').forEach((el) => { el.hidden = Number(el.dataset.s) !== n; });
     main.querySelectorAll('[data-step]').forEach((b) => {
@@ -241,8 +277,8 @@ class ProfessionalGame {
       <table class="pro-table"><thead><tr><th>${esc(tr('pro.metric'))}</th><th>${esc(tr('pro.planCol'))}</th>${hasBase ? `<th>${esc(tr('pro.baseCol'))}</th>` : ''}</tr></thead>
       <tbody>${r.metrics.map((m) => `<tr><td>${esc(m[0])}</td><td><b>${esc(m[1])}</b></td>${hasBase ? `<td>${esc(m[2])}</td>` : ''}</tr>`).join('')}</tbody></table>
       ${r.charts.map((h) => `<div class="pro-chart">${h}</div>`).join('')}</section>`;
-    this.$('proDeb').innerHTML = `<section class="pro-sec"><h3>${esc(tr('pro.debrief'))}</h3><p>${esc(L(c.debrief))}</p>
-      <h4>${esc(tr('pro.sources'))}</h4><ul class="pro-src">${c.sources.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    this.$('proDeb').innerHTML = `<section class="pro-sec"><h3>${esc(tr('pro.debrief'))}</h3><p>${esc(L(c.debrief))}</p></section>
+      <section class="pro-sec"><h4>${esc(tr('pro.sources'))}</h4><ul class="pro-src">${c.sources.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
       ${c.concepts && c.concepts.length ? `<section class="pro-sec"><h3>${esc(tr('pro.ask'))}</h3><div class="t-topics" id="proConcepts"></div><div id="proAnswer"></div></section>` : ''}
       <div class="sheet-actions"><button class="btn primary" id="proReport">${esc(tr('pro.report'))}</button><button class="btn" id="proPrint">${esc(tr('pro.print'))}</button></div>`;
     this.$('proReport').onclick = () => this.download(c, decisions);
@@ -252,10 +288,12 @@ class ProfessionalGame {
         const box = this.$('proConcepts');
         if (!box) return;
         box.innerHTML = all.filter((t) => c.concepts.includes(t.id)).map((t) => `<button class="tab" data-c="${t.id}">${esc(t.title)}</button>`).join('');
+        this.fit();
         box.querySelectorAll('[data-c]').forEach((b) => {
           b.onclick = async () => {
             const a = await this.mentor.ask({ conceptId: b.dataset.c });
             this.$('proAnswer').innerHTML = `<article class="t-card"><h4>${esc(a.title)}</h4><p>${esc(a.answer)}</p><p class="small">${esc(tr('pro.sources'))}: ${esc(a.source)} · ${esc(tr('pro.assistantNote'))}</p></article>`;
+            this.fit();
           };
         });
       });

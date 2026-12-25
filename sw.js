@@ -6,7 +6,7 @@
 // background after v7 takes over, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
-const CACHE = 'ecos-v9';
+const CACHE = 'ecos-v10'; // v10: panels fit without scrolling, bigger buttons on the path screen (25-Dec)
 // Build of this worker file: tells v9.1 (background retries) from v9 while the cache name stays ecos-v9; not used by the code.
 const SW_BUILD = 'v9.1';
 
@@ -15,7 +15,7 @@ const CORE = [
   './', 'index.html', 'css/tiers.css', 'vendor/three.module.min.js', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'js/main.js', 'js/app/Shell.js', 'js/app/Profile.js', 'js/app/strings.js', 'js/app/emblem.js', 'js/app/Backdrop3D.js',
   'js/i18n.js', 'js/lang/hi.js', 'js/lang/hi2.js', 'js/lang/bn.js', 'js/lang/bn2.js', 'js/lang/why.js', 'js/Database.js', 'js/Quiz.js', 'js/Organisms.js',
-  'js/teacher/share.js', 'js/teacher/report.js', 'js/app/Connect.js', 'js/app/daily.js', 'js/app/hooks.js', 'js/app/perf.js',
+  'js/teacher/share.js', 'js/teacher/report.js', 'js/app/Connect.js', 'js/app/daily.js', 'js/app/hooks.js', 'js/app/perf.js', 'js/app/fitbox.js',
 ];
 
 // Background: the three tiers, their text and question packs, and the Q/A Bank and teacher pages (about 9.4 MB).

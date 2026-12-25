@@ -65,3 +65,25 @@
 .ex-bin span { font-size: 30px; }
 .ex-bin i { font-style: normal; font-size: 18px; min-height: 22px; }
 @media (max-width: 480px) { .ex-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ex-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ex-opts.pics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Phones (Stratos #30 / #40, 25-Dec): the top buttons make one row, so the panel starts higher; the map shows every adventure at once */
+@media (max-width: 640px) {
+  .ex-top, body.on-stratos .ex-top { gap: 6px; flex-wrap: nowrap; }
+  .ex-top .ex-btn, .ex-top .ex-stat { min-height: 46px; min-width: 44px; padding: 4px 8px; font-size: 15px; white-space: nowrap; }
+  #exMapL { display: none; }
+  body.on-stratos .ex-wrap { padding-top: calc(64px + env(safe-area-inset-top, 0px)); }
+  .ex-panel.map { padding: 12px 14px 14px; }
+  .ex-panel.map .ex-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ex-panel.map .ex-tile { min-height: 92px; padding: 6px 4px; gap: 2px; border-radius: 16px; }
+  .ex-panel.map .ex-tile b { font-size: 14px; line-height: 1.15; }
+  .ex-panel.map .ex-tile i { font-size: 16px; }
+  .ex-panel.map .ex-icon { font-size: 32px; }
+  .ex-panel.map .ex-h { font-size: 24px; }
+  .ex-panel.map .ex-prompt { font-size: 15px; margin-bottom: 4px; }
+  .ex-panel.map .ex-band { margin-top: 8px; }
+  .ex-panel.map .ex-band-h { margin-bottom: 4px; }
+}
+
+/* the dimmed layer behind a panel covered the top buttons: back, map, language and sound can be tapped again (25-Dec) */
+.ex-top { z-index: 5; pointer-events: none; }
+.ex-top > button { pointer-events: auto; }

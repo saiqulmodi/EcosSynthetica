@@ -188,10 +188,8 @@ export class Shell {
   // ---------- placement test ----------
   async placementQuestions(tier) {
     const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    if (tier === 'professional') {
-      const own = await get('content/questions/professional/placement.json');
-      if (own.length >= 10) return bankItems(own, 10);
-    }
+    // content/questions/professional/placement.json was never made (a missing file every time): the Professional test
+    // uses the Class 12 questions below, as it always did
     const packs = await Promise.all([0, 1, 2, 3].map((f) => get(`content/questions/scientist/form-${f}.json`)));
     const pool = packs.flat().filter((q) => q.cls >= (tier === 'professional' ? 12 : 11));
     return bankItems(pool, 10);

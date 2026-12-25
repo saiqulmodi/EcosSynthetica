@@ -8,6 +8,9 @@ import { track } from './app/hooks.js';
 import { watchPerformance } from './app/perf.js';
 import { addStrings } from './app/strings.js';
 import { Backdrop3D } from './app/Backdrop3D.js';
+import { startFit } from './app/fitbox.js';
+
+startFit(); // panels fit the screen, no scrolling (Stratos #30)
 
 addStrings({
   en: { 'hk.second': 'Second chance: keep going here' },

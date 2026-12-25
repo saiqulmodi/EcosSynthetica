@@ -173,3 +173,10 @@
 /* the dataset picker never runs past a phone's edge (#40) */
 .rs-field { max-width: 100%; box-sizing: border-box; margin-right: 0; }
 .rs-field select { min-width: 0; width: 100%; box-sizing: border-box; }
+
+/* 25-Dec (#40): short pages for a case step that is too tall, and answers big enough to read and tap */
+.pg-off { display: none !important; }
+.pg-bar { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 0; font: 600 14px var(--mono); }
+#pro .pg-bar .btn { min-width: 56px; min-height: 48px; font-size: 22px; line-height: 1; padding: 4px 12px; }
+.pg-bar .btn:disabled { opacity: 0.35; }
+@media (max-width: 820px) { .pro-opt { font-size: 14px; padding: 4px 12px; } }
