@@ -1,7 +1,7 @@
 // World.js - the Eco Explorer "Nature Trail": a bright low-poly village with a
 // river, pond, hill, fields and animals. Children tap where to go; missions ask
 // the world to wait for a tap on one of the glowing goals (waitTap).
-import * as THREE from 'three';
+import * as THREE from '../../../vendor/three.module.min.js';  // direct path: old phone browsers have no import maps (#40)
 
 const C = {
   sky: 0xbfe6ff, dusk: 0x2a3560, grass: 0x86c96a, grass2: 0x74b85a, dirt: 0x9a6b43, wall: 0xf3e2c4, roof: 0xc0583e,
@@ -227,7 +227,7 @@ export class World {
     obj.position.set(x, opts.y || 0, z);
     this.scene.add(obj);
     const th = { id, obj, radius: opts.radius || 1.2, approach: opts.approach || null, data: opts.data || {} };
-    const hit = mesh(new THREE.SphereGeometry(th.radius * 1.3, 8, 6), new THREE.MeshBasicMaterial({ visible: false }), 0, opts.hitY ?? 0.8, 0);
+    const hit = mesh(new THREE.SphereGeometry(th.radius * 1.3, 8, 6), new THREE.MeshBasicMaterial({ visible: false }), 0, (opts.hitY != null ? opts.hitY : 0.8), 0);
     hit.userData.thing = th;
     obj.add(hit);
     th.hit = hit;

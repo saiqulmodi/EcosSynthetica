@@ -15,7 +15,7 @@ export const BANDS = [
   { id: 'b3', from: 8, to: 10, modules: ['biodiversity', 'climate'] },
 ];
 
-const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch (e) { return d; } };
+const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return (v != null ? v : d); } catch (e) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage blocked: lasts this visit */ } };
 
 let state = read(LIST_KEY, null);

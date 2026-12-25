@@ -297,6 +297,38 @@ blockquote { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--g
 </style>
 <link rel="stylesheet" href="css/tiers.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script>
+/* Old phone browsers (Stratos #40, 10-Dec). The game's own files import Three.js by its path (no import map needed) and
+   use no newer syntax; these few newer built-ins get small stand-ins here. If the game still cannot start, a message
+   shows instead of a blank page with two buttons. Plain ES5 on purpose. */
+(function () {
+  function def(o, k, f) { if (!o[k]) { try { Object.defineProperty(o, k, { value: f, writable: true, configurable: true }); } catch (e) { o[k] = f; } } }
+  if (typeof globalThis === 'undefined') window.globalThis = window;
+  def(Object, 'fromEntries', function (it) { var o = {}; Array.from(it).forEach(function (p) { o[p[0]] = p[1]; }); return o; });
+  def(Array.prototype, 'flat', function (d) { d = d === undefined ? 1 : Math.floor(d); return d < 1 ? Array.prototype.slice.call(this) : Array.prototype.reduce.call(this, function (a, v) { return a.concat(Array.isArray(v) ? v.flat(d - 1) : v); }, []); });
+  def(Array.prototype, 'flatMap', function (f, t) { return Array.prototype.map.call(this, f, t).flat(); });
+  function at(n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return n < 0 || n >= this.length ? undefined : this[n]; }
+  def(Array.prototype, 'at', at); def(String.prototype, 'at', at);
+  def(Promise, 'allSettled', function (ps) { return Promise.all(Array.from(ps, function (p) { return Promise.resolve(p).then(function (v) { return { status: 'fulfilled', value: v }; }, function (r) { return { status: 'rejected', reason: r }; }); })); });
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (window.ecosApp) return;   // js/main.js started the game
+      var lang = 'en'; try { lang = localStorage.getItem('ecos-lang') || 'en'; } catch (e) { /* storage blocked */ }
+      var msg = { en: 'This browser is too old for the game. Please update it, or open the game in Chrome.',
+        hi: 'यह ब्राउज़र खेल के लिए बहुत पुराना है। कृपया इसे अपडेट करें, या खेल को Chrome में खोलें।',
+        bn: 'এই ব্রাউজারটি খেলার জন্য খুব পুরোনো। দয়া করে আপডেট করো, বা খেলাটি Chrome-এ খোলো।' }[lang] || '';
+      var f = document.getElementById('fatal');
+      if (!f) return;
+      f.innerHTML = '<p>🌱</p><p></p><p><button class="btn primary" type="button">⟳</button></p>';
+      f.getElementsByTagName('p')[1].textContent = msg;
+      f.getElementsByTagName('button')[0].onclick = function () { location.reload(); };
+      f.style.top = f.style.left = f.style.right = f.style.bottom = '0';
+      f.hidden = false;
+      var hud = document.querySelector('.hud-actions'); if (hud) hud.style.display = 'none';
+    }, 1200);
+  });
+})();
+</script>
 </head>
 <body>
 <div id="stage"></div>
@@ -688,7 +720,7 @@ blockquote { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--g
 
       if (isCorrect) {
         this.correctCount++;
-        const energyReward = q.reward?.energy || 25;
+        const energyReward = (q.reward && q.reward.energy) || 25;   // (no ?. : old phone browsers, #40)
         this.totalEnergyAwarded += energyReward;
 
         feedback.className = 'academic-feedback good';

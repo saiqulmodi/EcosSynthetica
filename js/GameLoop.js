@@ -1,6 +1,6 @@
 // GameLoop.js - Three.js scene, spawning, behaviour, energy and balance,
 // immune memory, evolution and the render loop.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';  // direct path: old phone browsers have no import maps (#40)
 import { TIERS, organismsOfTier, getOrganism, envFit, ENV_EVENTS } from './Database.js';
 import { buildOrganismMesh, animateOrganism, buildPlayerMesh, animatePlayer, buildBiome, biomeColors, energyBurst } from './Organisms.js';
 import { Controls } from './Controls.js';
@@ -268,7 +268,7 @@ export class Game {
     const hit = new THREE.Mesh(this.hitGeo, this.hitMat);
     hit.scale.setScalar(org.size * 1.25 + 0.4);
     root.add(hit);
-    const hover = FLYERS[org.form] ?? 0.5;
+    const hover = ((_nv) => (_nv != null ? _nv : 0.5))(FLYERS[org.form]);
     root.position.set(x, hover, z);
     this.scene.add(root);
     const recruited = this.recruited.has(org.id);

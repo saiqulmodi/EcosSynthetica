@@ -14,7 +14,7 @@ import {
   progress, saveProgress, completeModule, award, recordAttempt, BANDS, bandOpen, explorerDone, EXPLORER_MODULES,
 } from '../../app/Profile.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const L = (obj) => (obj && (obj[getLang()] || obj.en)) || '';
 
 export async function start(profile) {

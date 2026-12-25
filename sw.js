@@ -6,9 +6,9 @@
 // background after v7 takes over, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
-const CACHE = 'ecos-v10'; // v10: panels fit without scrolling, bigger buttons on the path screen (25-Dec)
-// Build of this worker file: tells v9.1 (background retries) from v9 while the cache name stays ecos-v9; not used by the code.
-const SW_BUILD = 'v9.1';
+const CACHE = 'ecos-v11'; // v11: v10 (panels fit, bigger buttons) joined with the older-browser fixes (25-Dec)
+// Build of this worker file: tells it from the older ones (v9, v9.1, v9.2); not used by the code.
+const SW_BUILD = 'v11';
 
 // Core: the path screen and everything js/main.js imports at startup. All must succeed, or v7 stays active.
 const CORE = [
@@ -16,6 +16,7 @@ const CORE = [
   'js/main.js', 'js/app/Shell.js', 'js/app/Profile.js', 'js/app/strings.js', 'js/app/emblem.js', 'js/app/Backdrop3D.js',
   'js/i18n.js', 'js/lang/hi.js', 'js/lang/hi2.js', 'js/lang/bn.js', 'js/lang/bn2.js', 'js/lang/why.js', 'js/Database.js', 'js/Quiz.js', 'js/Organisms.js',
   'js/teacher/share.js', 'js/teacher/report.js', 'js/app/Connect.js', 'js/app/daily.js', 'js/app/hooks.js', 'js/app/perf.js', 'js/app/fitbox.js',
+  'js/app/fit.js',
 ];
 
 // Background: the three tiers, their text and question packs, and the Q/A Bank and teacher pages (about 9.4 MB).
@@ -69,7 +70,7 @@ function saveOne(c, u, left = RETRY_MS) {
 let filling = null;
 function fillBackground() {
   if (!filling) {
-    filling = caches.open(CACHE).then((c) => Promise.allSettled(BACKGROUND.map((u) => saveOne(c, u))))
+    filling = caches.open(CACHE).then((c) => Promise.all(BACKGROUND.map((u) => saveOne(c, u).catch(() => null))))   // = allSettled (old Safari has none)
       .catch(() => {});
   }
   return filling;

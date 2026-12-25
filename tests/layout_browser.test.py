@@ -9,7 +9,7 @@ Each tap is a real mouse click at the centre of the control, so whatever is draw
 1) Eco Scientist start screen: English / हिन्दी / বাংলা each switch the page language (no Q/A Bank tab opens, no Quit).
 2) In the world: Desk, Q&A, Codex and Lab open; NEET Close closes the panel; the joystick still drags its knob.
 3) Desktop 1280x800: the positions of the start screen, corner row, HUD, action buttons and NEET panel are identical to
-   b29ae3a (the version before this fix), which is served from git history next to this folder.
+   aab6533 (the tested Stratos version, 25-Dec), which is served from git history next to this folder.
 The player is the returning-player fixture (tests/returning-player-v6.json), loaded into a fresh profile; service
 workers are off here (tests/offline_browser.test.py covers the worker). Profiles are short folders (C:\\t\\ly\\..).
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qserver import QueueServer
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE = "b29ae3a"                                     # desktop must look exactly like this version
+BASE = "aab6533"                                     # desktop must look exactly like the tested Stratos version (25-Dec; was b29ae3a)
 PROF = r"C:\t\ly"
 FIX = json.load(open(os.path.join(HERE, "tests", "returning-player-v6.json"), encoding="utf-8"))["keys"]
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")

@@ -3,7 +3,7 @@
 // round one world while its creatures live in it, then moves on to the next world (soil water -> roots ->
 // meadow -> forest edge) every WORLD_SECONDS. Nature first: the creatures are the show, the menu sits on top.
 // Runs only while the path screen is open (start / stop), pauses when the tab is hidden, light on phones.
-import * as THREE from 'three';
+import * as THREE from '../../vendor/three.module.min.js';  // direct path: old phone browsers have no import maps (#40)
 import { TIERS, organismsOfTier } from '../Database.js';
 import { buildBiome, biomeColors, buildOrganismMesh, animateOrganism } from '../Organisms.js';
 

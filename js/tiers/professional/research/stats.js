@@ -8,13 +8,13 @@ export function parseCSV(text) {
   const head = lines.shift().split(',').map((h) => h.trim());
   const rows = lines.map((l) => {
     const cells = l.split(',');
-    return Object.fromEntries(head.map((h, i) => { const v = (cells[i] ?? '').trim(); const n = Number(v); return [h, v !== '' && isFinite(n) ? n : v]; }));
+    return Object.fromEntries(head.map((h, i) => { const v = ((cells[i] != null ? cells[i] : '')).trim(); const n = Number(v); return [h, v !== '' && isFinite(n) ? n : v]; }));
   });
   return { head, rows };
 }
 
 export function toCSV(head, rows) {
-  const q = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const q = (v) => { const s = String((v != null ? v : '')); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return [head.join(','), ...rows.map((r) => head.map((h) => q(r[h])).join(','))].join('\n');
 }
 

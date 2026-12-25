@@ -344,7 +344,7 @@ const UI = {
 
 // UI string with {placeholders}.
 export function t(key, vars = {}) {
-  let s = (UI[lang] && UI[lang][key]) ?? UI.en[key] ?? key;
+  let s = ((_nv) => (_nv != null ? _nv : key))(((_nv) => (_nv != null ? _nv : UI.en[key]))(UI[lang] && UI[lang][key]));
   for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
   return s;
 }
@@ -370,7 +370,7 @@ export function comp(id, field, en) {
 export function dict(group, key, en) {
   const p = pack();
   const v = p && p[group] && p[group][key];
-  return v ?? en;
+  return (v != null ? v : en);
 }
 
 // A form (tier) with its texts in the current language.

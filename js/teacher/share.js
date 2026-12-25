@@ -5,7 +5,7 @@ import { addStrings, tr } from '../app/strings.js';
 import { progress, saveProfiles, saveKeyFor } from '../app/Profile.js';
 import { buildPayload, makeReport, checkUnlock } from './report.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
 
 addStrings({

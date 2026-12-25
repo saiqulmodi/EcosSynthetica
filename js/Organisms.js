@@ -1,6 +1,6 @@
 // Organisms.js - low-poly procedural meshes for every organism form, the
 // player's four bodies, and the four biomes. Microbes are shown magnified.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';  // direct path: old phone browsers have no import maps (#40)
 
 const geoCache = {};
 const G = (key, make) => geoCache[key] || (geoCache[key] = make());

@@ -9,6 +9,7 @@ import { watchPerformance } from './app/perf.js';
 import { addStrings } from './app/strings.js';
 import { Backdrop3D } from './app/Backdrop3D.js';
 import { startFit } from './app/fitbox.js';
+import { autoFit } from './app/fit.js';
 
 startFit(); // panels fit the screen, no scrolling (Stratos #30)
 
@@ -56,6 +57,8 @@ const tiers = {
 };
 
 const shell = new Shell(tiers);
+// startFit() above fits every panel. The Eco Scientist start screen is not a panel: fit.js keeps it from scrolling.
+autoFit($('start'));   // Eco Scientist start screen
 // The living 3D world behind the path screen; it stops while a tier is being played
 const backdrop = new Backdrop3D();
 const showShell = shell.show.bind(shell), hideShell = shell.hide.bind(shell);

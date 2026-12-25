@@ -9,7 +9,7 @@ import {
 import { bankItems } from '../Quiz.js';
 import { ecosEmblem } from './emblem.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
 
 const ICON = { explorer: '🌱', scientist: '🔬', professional: '🩺' };

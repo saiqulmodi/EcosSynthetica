@@ -1,7 +1,7 @@
 // svg.js - tiny SVG line charts (no library). Used by the dashboard, the
 // experiments, the professional cases and research mode.
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const nice = (v) => {
   if (!isFinite(v) || v === 0) return 1;
@@ -24,8 +24,8 @@ export function lineChart(series, opts = {}) {
   const L = 46, R = 12, T = 12, B = opts.xLabel ? 36 : 24;
   const all = series.flatMap((s) => s.points.concat((s.band || []).flatMap(([x, lo, hi]) => [[x, lo], [x, hi]])));
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]).filter(isFinite);
-  let x0 = opts.xMin ?? Math.min(...xs), x1 = opts.xMax ?? Math.max(...xs);
-  let y0 = opts.yMin ?? Math.min(0, ...ys), y1 = opts.yMax ?? Math.max(...ys, ...(opts.marks || []).map((m) => m.y));
+  let x0 = (opts.xMin != null ? opts.xMin : Math.min(...xs)), x1 = (opts.xMax != null ? opts.xMax : Math.max(...xs));
+  let y0 = (opts.yMin != null ? opts.yMin : Math.min(0, ...ys)), y1 = (opts.yMax != null ? opts.yMax : Math.max(...ys, ...(opts.marks || []).map((m) => m.y)));
   if (!isFinite(x0) || !isFinite(x1)) { x0 = 0; x1 = 1; }
   if (!isFinite(y0) || !isFinite(y1)) { y0 = 0; y1 = 1; }
   if (x1 === x0) x1 = x0 + 1;
@@ -75,7 +75,7 @@ export function legend(series) {
 // Simple bar chart: items [{ label, value, color }]
 export function barChart(items, opts = {}) {
   const w = opts.w || 560, rowH = 26, h = items.length * rowH + 8;
-  const max = opts.max ?? Math.max(...items.map((i) => i.value), 1);
+  const max = (opts.max != null ? opts.max : Math.max(...items.map((i) => i.value), 1));
   const L = opts.labelW || 150;
   const out = [`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(opts.title || 'bars')}">`];
   items.forEach((it, i) => {
