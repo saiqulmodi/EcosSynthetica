@@ -7,7 +7,7 @@ import { saveProgress } from '../../../app/Profile.js';
 import { lineChart, legend } from '../../../charts/svg.js';
 import { parseCSV, toCSV, linreg, expfit, diversity } from './stats.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const L = (o) => (o && typeof o === 'object' ? o[getLang()] || o.en : o) || '';
 const num = (v, d = 1) => (Math.abs(v) >= 1000 ? Math.round(v).toLocaleString('en-IN') : (+v).toFixed(d));
 

@@ -64,14 +64,14 @@ const ALL = [...L.CORE, ...L.BACKGROUND];
 
 // ---------- the lists ----------
 check('cache name is ecos-v9', L.CACHE === 'ecos-v9');
-check('build is v9.1 (SW_BUILD), the cache name unchanged', L.SW_BUILD === 'v9.1');
+check('build is v9.2 (SW_BUILD), the cache name unchanged', L.SW_BUILD === 'v9.2');
 const missing = ALL.filter((f) => f !== './' && !fs.existsSync(path.join(ROOT, f)));
 check('every CORE and background path exists in the repo', !missing.length, missing.join(', '));
 check('no path is listed twice', new Set(ALL).size === ALL.length);
 check('no Bengali voice mp3 in the lists', !ALL.some((f) => f.endsWith('.mp3')));
 check('nothing from www/ or node_modules/ in the lists', !ALL.some((f) => /^(www|node_modules)\//.test(f)));
 check('today\'s 11 core entries are still core', ['./', 'index.html', 'css/tiers.css', 'vendor/three.module.min.js', 'js/main.js', 'js/app/Shell.js', 'js/app/Profile.js', 'js/app/strings.js', 'js/app/emblem.js', 'js/app/Backdrop3D.js', 'icons/favicon-32.png'].every((f) => L.CORE.includes(f)));
-check('CORE has 28 entries (11 + 17 startup files)', L.CORE.length === 28, String(L.CORE.length));
+check('CORE has 29 entries (11 + 18 startup files; js/app/fit.js added 10-Dec)', L.CORE.length === 29, String(L.CORE.length));
 check('the removed NCERT hub bar is gone: not in the lists, not on any page, no file', !ALL.includes('js/ncert-hub-client.js')
   && !['index.html', 'qa-bank.html', 'teacher.html'].some((f) => read(f).includes('ncert-hub-client')) && !fs.existsSync(path.join(ROOT, 'js/ncert-hub-client.js')));
 check('background has 90 entries', L.BACKGROUND.length === 90, String(L.BACKGROUND.length));

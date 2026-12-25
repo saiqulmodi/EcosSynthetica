@@ -9,7 +9,7 @@ import { track, offerReward, rewardUsed } from './app/hooks.js';
 import { tr } from './app/strings.js';
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const role = (r) => dict('roles', r, ROLE_LABEL[r]);
 const cat = (c) => dict('cats', c, c);

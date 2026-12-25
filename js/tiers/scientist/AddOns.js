@@ -8,7 +8,7 @@ import { lineChart, legend } from '../../charts/svg.js';
 import { logistic, lotkaVolterra, peaks, carbon, nitrogen } from './models.js';
 import { Mentor } from '../../ai/Mentor.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
 const C = { int: 'var(--green)', atp: 'var(--amber)', bal: 'var(--cyan)', pink: 'var(--pink)', violet: 'var(--violet)', fg: 'var(--muted)' };
 const MAX = 300; // dashboard keeps the last 5 minutes

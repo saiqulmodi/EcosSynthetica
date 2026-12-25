@@ -10,11 +10,12 @@ import { Sound } from '../../Sound.js';
 import { bankItems, shuffle } from '../../Quiz.js';
 import { track } from '../../app/hooks.js';
 import { watchPerformance } from '../../app/perf.js';
+import { autoFit } from '../../app/fit.js';
 import {
   progress, saveProgress, completeModule, award, recordAttempt, BANDS, bandOpen, explorerDone, EXPLORER_MODULES,
 } from '../../app/Profile.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const L = (obj) => (obj && (obj[getLang()] || obj.en)) || '';
 
 export async function start(profile) {
@@ -58,6 +59,7 @@ class ExplorerGame {
     // A river the child already cleaned stays clean.
     if ((this.pr.modules.pollution || {}).status === 'done') { this.world.setRiverClean(1); this.world.addFish(6); }
     this.$ = (id) => this.root.querySelector('#' + id);
+    autoFit(this.$('exPanel'));   // Stratos #40: the panel never scrolls, on any screen
     this.$('exBack').onclick = () => { if (window.confirm(tr('shell.backAsk'))) { this.voice.stop(); location.reload(); } };
     this.$('exMap').onclick = () => { this.abortMission(); this.showMap(); };
     this.$('exBadges').onclick = () => { this.abortMission(); this.showBadges(); };

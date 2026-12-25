@@ -5,7 +5,7 @@
 import { addStrings, tr } from './strings.js';
 import { activeProfile, progress, saveProfiles, saveKeyFor, EXPLORER_MODULES } from './Profile.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
 const conn = (p) => { p.connect = p.connect || { url: '', ai: false, sync: false, token: '', classId: null, lastSync: '' }; return p.connect; };
 const base = (c) => (c.url || location.origin).replace(/\/+$/, '') + '/api/v1';

@@ -269,7 +269,7 @@ def returning(pw, dev):
     check(wait_v9(p), f"{dev} returning: v9 installs, activates and takes control")
     p.reload(); paths(p)
     build, seen = active_build(c, p)               # read inside the running worker (tests/sw_build.py), not downloaded
-    check(build == "v9.1", f"{dev} returning: the running worker reports SW_BUILD v9.1 ({build!r}; workers {[(s, b) for _, s, b in seen]})")
+    check(build == "v9.2", f"{dev} returning: the running worker reports SW_BUILD v9.2 ({build!r}; workers {[(s, b) for _, s, b in seen]})")
     names = cache_names(p)
     check("ecos-v8" not in names and "ecos-v9" in names, f"{dev} returning: ecos-v8 deleted, ecos-v9 active {names}")
     check(all(n in names for n in OTHERS), f"{dev} returning: the other games' caches are kept {[n for n in names if n in OTHERS]}")

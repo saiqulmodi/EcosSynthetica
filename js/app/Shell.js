@@ -9,7 +9,7 @@ import {
 import { bankItems } from '../Quiz.js';
 import { ecosEmblem } from './emblem.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = (id) => document.getElementById(id);
 
 const ICON = { explorer: '🌱', scientist: '🔬', professional: '🩺' };
@@ -188,10 +188,9 @@ export class Shell {
   // ---------- placement test ----------
   async placementQuestions(tier) {
     const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-    if (tier === 'professional') {
-      const own = await get('content/questions/professional/placement.json');
-      if (own.length >= 10) return bankItems(own, 10);
-    }
+    // (10-Dec, #40: no console errors) the Professional test used to ask first for
+    // content/questions/professional/placement.json, which was never made (a 404 every time); it always fell back to
+    // the Class 12 Scientist questions below, so that is now asked directly. Same questions as before.
     const packs = await Promise.all([0, 1, 2, 3].map((f) => get(`content/questions/scientist/form-${f}.json`)));
     const pool = packs.flat().filter((q) => q.cls >= (tier === 'professional' ? 12 : 11));
     return bankItems(pool, 10);

@@ -76,11 +76,11 @@ export function classTable(reports, classCode = '') {
 
 export function toCSV(table) {
   const head = ['name', 'class', 'code', 'date', ...EXPLORER, 'trees', 'seeds', 'badges', 'scientist_form', 'scientist_done', ...table.caseIds, 'impact', 'journal'];
-  const q = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const q = (v) => { const s = String((v != null ? v : '')); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const lines = [head.join(',')];
   for (const r of table.rows) {
-    lines.push([r.name, r.cls, r.code, r.at, ...EXPLORER.map((id) => (r.ex || {})[id] ?? ''), r.trees, r.seeds, r.badges,
-      r.sci ? r.sci.form : '', r.sci ? (r.sci.done ? 1 : 0) : '', ...table.caseIds.map((id) => (r.pro || {})[id] ?? ''), r.impact, r.journal].map(q).join(','));
+    lines.push([r.name, r.cls, r.code, r.at, ...EXPLORER.map((id) => ((_nv) => (_nv != null ? _nv : ''))((r.ex || {})[id])), r.trees, r.seeds, r.badges,
+      r.sci ? r.sci.form : '', r.sci ? (r.sci.done ? 1 : 0) : '', ...table.caseIds.map((id) => ((_nv) => (_nv != null ? _nv : ''))((r.pro || {})[id])), r.impact, r.journal].map(q).join(','));
   }
   return lines.join('\n');
 }

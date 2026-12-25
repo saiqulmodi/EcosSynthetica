@@ -11,8 +11,8 @@ export function addStrings(pack) {
 
 export function tr(key, vars) {
   const l = getLang();
-  let s = (STR[l] && STR[l][key]) ?? STR.en[key] ?? key;
-  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`));
+  let s = ((_nv) => (_nv != null ? _nv : key))(((_nv) => (_nv != null ? _nv : STR.en[key]))(STR[l] && STR[l][key]));
+  if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => ((vars[k] != null ? vars[k] : `{${k}}`)));
   return s;
 }
 

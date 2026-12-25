@@ -8,6 +8,7 @@ import { track } from './app/hooks.js';
 import { watchPerformance } from './app/perf.js';
 import { addStrings } from './app/strings.js';
 import { Backdrop3D } from './app/Backdrop3D.js';
+import { autoFit } from './app/fit.js';
 
 addStrings({
   en: { 'hk.second': 'Second chance: keep going here' },
@@ -36,6 +37,7 @@ async function startScientist(profile) {
     window.ecosUI = ui;
     loadBank(game.tier);
     for (const fn of scientistAddOns) await fn(game, ui, profile);
+    autoFit($('desk'), { box: (r) => r.querySelector('#deskBody') });   // Stratos #40: no scrolling inside the Desk
   } catch (err) {
     console.error(err);
     $('fatal').hidden = false;
@@ -53,6 +55,11 @@ const tiers = {
 };
 
 const shell = new Shell(tiers);
+// Stratos #40 / #30: no panel scrolls on any screen; too-tall content shrinks a little, or shows as pages ‹ 1 / 2 ›.
+autoFit(shell.modal, { box: (r) => r.querySelector('.scroll') || r.querySelector('.panel') });
+for (const id of ['lab', 'codex', 'quiz', 'dialog', 'academicModal']) autoFit($(id), { box: (r) => r.querySelector('.scroll') });
+autoFit($('sheet'), { box: (r) => r.querySelector('#sheetBody') });
+autoFit($('start'));   // Eco Scientist start screen
 // The living 3D world behind the path screen; it stops while a tier is being played
 const backdrop = new Backdrop3D();
 const showShell = shell.show.bind(shell), hideShell = shell.hide.bind(shell);

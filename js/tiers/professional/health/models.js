@@ -125,7 +125,7 @@ export const TREAT = {
 export function problemsOf(s) {
   const out = [];
   if (s.ph < BIS.ph.lo || s.ph > BIS.ph.hi) out.push('ph');
-  for (const k of ['turbidity', 'tds', 'fluoride', 'nitrate', 'arsenic']) if (s[k] > (BIS[k].perm ?? BIS[k].acc)) out.push(k);
+  for (const k of ['turbidity', 'tds', 'fluoride', 'nitrate', 'arsenic']) if (s[k] > ((BIS[k].perm != null ? BIS[k].perm : BIS[k].acc))) out.push(k);
   if (s.ecoli > 0) out.push('ecoli');
   return out;
 }

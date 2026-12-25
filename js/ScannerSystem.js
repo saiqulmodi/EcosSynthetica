@@ -1,6 +1,6 @@
 // ScannerSystem.js - picks organisms in 3D (raycast, with a screen-space
 // fallback so small creatures are easy to tap on a phone) and runs the scan.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';  // direct path: old phone browsers have no import maps (#40)
 
 export class ScannerSystem {
   constructor(camera, dom) {

@@ -10,8 +10,9 @@ import { CASES } from './cases.js';
 import './tracks/cases.js';
 import { RESEARCH } from './research/Research.js';
 import { track } from '../../app/hooks.js';
+import { autoFit } from '../../app/fit.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String((s != null ? s : '')).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const L = (obj) => (obj && typeof obj === 'object' ? obj[getLang()] || obj.en : obj) || '';
 const get = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
@@ -87,14 +88,13 @@ class ProfessionalGame {
     this.fit();
   }
 
-  // Stratos (#40): a screen a little taller than the window is shrunk just enough to fit (never below 70%),
-  // so there is no scrolling; one that is far taller keeps 70% and scrolls only for the rest.
+  // Stratos (#40): a screen a little taller than the window is shrunk just enough to fit; one that is far taller
+  // is shown as pages ‹ 1 / 2 › (js/app/fit.js), so there is never any scrolling (10-Dec; was: 70% then scroll).
   fit() {
     const m = this.$('proMain');
     if (!m) return;
-    m.style.zoom = '';
-    const room = this.root.clientHeight - m.offsetTop - 12, need = m.scrollHeight;   // 12 px: rounding and bottom padding
-    if (room > 0 && need > room + 2) m.style.zoom = String(Math.max(0.7, room / need));
+    if (!this.fitter) this.fitter = autoFit(m, { room: (box) => this.root.clientHeight - box.offsetTop - 12 });   // 12 px: rounding and bottom padding
+    else this.fitter.schedule();
   }
 
   go(view) { this.view = view; this.choiceFor = null; this.redraw(); window.scrollTo(0, 0); this.root.scrollTop = 0; }
@@ -179,7 +179,7 @@ class ProfessionalGame {
       </section></div>
       <div class="pro-step" data-s="3"><div id="proOut"></div>${next(4)}</div>
       <div class="pro-step" data-s="4"><div id="proDeb"></div></div>`;
-    main.querySelectorAll('[data-step], [data-next]').forEach((b) => { b.onclick = () => this.setStep(Number(b.dataset.step ?? b.dataset.next)); });
+    main.querySelectorAll('[data-step], [data-next]').forEach((b) => { b.onclick = () => this.setStep(Number((b.dataset.step != null ? b.dataset.step : b.dataset.next))); });
     const budget = () => decisions.reduce((s, d) => s + ((d.options.find((o) => o.id === this.choice[d.id]) || {}).cost || 0), 0);
     const showBudget = () => {
       if (!c.budget) { this.$('proBudget').hidden = true; return true; }
