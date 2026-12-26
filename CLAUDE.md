@@ -37,7 +37,8 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - 26-Dec-2026. Asked: "fix the locked cards at 320x440 and push it." css/tiers.css (end): under 460 px tall the spaces around the
   path cards are smaller, so the locked cards fit; no button is smaller. Also, at 340 px wide or narrower "Eco Professional" ran
   1.4 px into its button in Chromium (from the 540 px fix below): the name is 15 px there. Cache `ecos-v15`. Checked from
-  320x420 up, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad. Not on Stratos yet.
+  320x420 up, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
+  On Stratos staging since the same day: only css/tiers.css and sw.js copied, site commit 01f343fc.
 - 26-Dec-2026. Asked: "fix upright screens shorter than 540 px and push it." css/tiers.css (end): on upright screens under 540 px
   tall each path card has its button at the right, beside the name, class label and progress, not under them. Cache `ecos-v14`.
   Checked from 320x460 to 375x500 and at the larger sizes, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
