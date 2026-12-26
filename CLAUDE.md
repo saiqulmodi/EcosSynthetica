@@ -21,7 +21,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   errors. Screenshots + results.json in `~/Documents/EcosSynthetica_fit_tests/`. `--standalone` = opened on its own.
 - `python tests/old_browser.test.py`: no import map + newer built-ins deleted -> game still opens; main.js broken ->
   message instead of a blank page.
-- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v11`, SW_BUILD v11).
+- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v12`, SW_BUILD v12).
 
 ## Rules for changes
 - No scrolling anywhere in the game (Q/A Bank and Teacher pages open in a new tab and may scroll).
@@ -34,6 +34,16 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - Every new text needs hi + bn entries. A new startup file goes into sw.js CORE (tests/sw.test.mjs counts them).
 
 ## Change log
+- 26-Dec-2026. Asked: "fix the cut class labels on the path cards and push it." The card had no room for the label's own line
+  ("CLASS 1-10"): cut at 390x844, 390x861 and 412x870, gone at 360x640 and 375x667, for new and returning players. css/tiers.css (end):
+  on upright phones up to 900 px tall the label sits on the name's line, at the right; name and icon a little smaller, small logo up
+  to 760 px tall; buttons stay 44 px (40 on the smallest). Also ends the 6 px overrun at 360x640 in WebKit. Goes out with the arrows
+  below in cache `ecos-v12`. Checked at 15 sizes (360x640 to 820x900) x en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
+  Known, not fixed: at 320x568 the cards are still cut. The long Professional label ends in "…" on phones, as before.
+- 26-Dec-2026. Asked: "fix the missing arrow on the path cards and push it." The arrows between the three path cards
+  (Explorer -> Scientist -> Professional) were hidden up to 820 px wide by `#paths .path-arrow { display: none; }` (aab6533,
+  to save height). css/tiers.css: they are back in 0-high grid rows (0-wide columns on a phone turned sideways), so the cards
+  keep their exact size. Cache `ecos-v12`. Checked at 12 sizes x en/hi/bn x Chromium and WebKit: shown, cover no text or button.
 - 26-Dec-2026. Asked: "Put the tested Ecos join (branch at 7b19f27) on main and push it", then "update CLAUDE.md on main and push it."
   `main` moved forward from 5a189f1 to 7b19f27 (no force push); old main kept as branch `main-before-join-2026-12-26` (5a189f1).
   Public page https://saiqulmodi.github.io/EcosSynthetica/ now serves cache `ecos-v11` (was `ecos-v9`). Tested on that page:

@@ -196,8 +196,9 @@ body.on-paths .hud-actions, body.on-stratos .hud-actions { display: none !import
 #paths .mini-btn, #shellModal .mini-btn { padding: 4px 12px; font-size: 13px; }
 #paths .paths-foot .btn { display: inline-flex; align-items: center; }
 @media (max-width: 820px) {
-  #paths .path-arrow { display: none; }
-  #paths .path-cards { grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  /* 26-Dec: the arrows take no room (0 high, half the gap on each side), so the cards keep their full size; they point from icon to icon */
+  #paths .path-cards { grid-template-rows: minmax(0, 1fr) 0 minmax(0, 1fr) 0 minmax(0, 1fr); gap: 3px; }
+  #paths .path-arrow { justify-self: start; box-sizing: border-box; width: calc(1.25 * clamp(26px, 5.5vh, 46px)); height: 0; margin-left: 12px; font-size: 26px; line-height: 0; text-align: center; color: var(--fg); position: relative; z-index: 1; pointer-events: none; }
   #paths .paths-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #paths .paths-foot .btn { justify-content: center; }
   #shellModal .pf-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -249,8 +250,26 @@ body.on-paths .hud-actions, body.on-stratos .hud-actions { display: none !import
 /* join of 25-Dec-2026: the last screens that were still cut */
 @media (max-width: 820px) and (min-aspect-ratio: 4/3) {
   /* a phone on its side: three cards in one row, so one full-height row, not three */
-  #paths .path-cards { grid-template-rows: minmax(0, 1fr); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #paths .path-cards { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 0 minmax(0, 1fr) 0 minmax(0, 1fr); }
+  #paths .path-arrow { justify-self: center; width: 24px; margin: 0 -12px; font-size: 22px; }
   #paths .paths-foot { display: flex; flex-wrap: nowrap; }
   #paths .paths-foot .btn { flex: 1 1 0; min-width: 0; text-align: center; font-size: 11px; line-height: 1.15; padding: 2px 4px; }
 }
 @media (max-width: 820px) and (min-height: 641px) and (max-aspect-ratio: 4/3) { #paths .path-card { padding: 6px 12px; } }
+
+/* class labels on the path cards (26-Dec): on phones held upright the card had no room for their line, so it was cut or gone.
+   The label now sits beside the name; the lines under it are a little closer. The buttons keep their size (44 px, 40 on the smallest). */
+@media (max-width: 820px) and (max-height: 900px) and (max-aspect-ratio: 4/3) {
+  #paths .path-card { grid-template-columns: auto auto minmax(0, 1fr); column-gap: 10px; row-gap: 1px; padding: 4px 12px; }
+  #paths .path-card > .path-icon { grid-row: 1 / span 3; font-size: clamp(26px, 9.5vw, 38px); }
+  #paths .path-card > :not(.path-icon) { grid-column: 2 / -1; }
+  #paths .path-card > h2:not(.path-icon) { grid-column: 2; grid-row: 1; font-size: clamp(18px, 5.8vw, 26px); }
+  #paths .path-card > .eyebrow { grid-column: 3; grid-row: 1; align-self: center; text-align: right; font-size: 11px; line-height: 1.4; letter-spacing: 0.02em; }
+  #paths .path-card > .path-prog, #paths .path-card > .path-note { line-height: 1.25; }
+  #paths .path-card .btn, #paths .path-play { padding-top: 6px; padding-bottom: 6px; margin-top: 2px; }
+}
+@media (max-width: 820px) and (max-height: 760px) and (max-aspect-ratio: 4/3) {
+  #paths .paths-emblem { width: 44px; }
+  #paths .path-card > .path-prog { font-size: 13px; }
+  #paths .path-card .btn, #paths .path-play { margin-top: 0; }
+}
