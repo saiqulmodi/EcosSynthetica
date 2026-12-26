@@ -34,6 +34,10 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - Every new text needs hi + bn entries. A new startup file goes into sw.js CORE (tests/sw.test.mjs counts them).
 
 ## Change log
+- 26-Dec-2026. Asked: "copy both fixes to Ecos on Stratos staging" (path-card arrows and class labels, entries below). Only
+  css/tiers.css and sw.js copied, site commit 596c008a, cache `ecos-v12`. Tested on that copy and on the staging page.
+  For tests: Chrome does not look for a new sw.js right after the worker was installed, so quick reloads stay on the old cache
+  (v9 did the same). Use `registration.update()`; not a fault in the game.
 - 26-Dec-2026. Asked: "fix the cut class labels on the path cards and push it." The card had no room for the label's own line
   ("CLASS 1-10"): cut at 390x844, 390x861 and 412x870, gone at 360x640 and 375x667, for new and returning players. css/tiers.css (end):
   on upright phones up to 900 px tall the label sits on the name's line, at the right; name and icon a little smaller, small logo up
