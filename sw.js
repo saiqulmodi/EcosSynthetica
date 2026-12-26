@@ -6,9 +6,9 @@
 // background after v7 takes over, installs skip the browser's HTTP cache, an uncached file offline gets a real 503, and only this
 // game's old caches (ecos-*) are deleted, never the other games' caches on the same site.
 // v6: emblem with the five mission badges + new icons (08-Nov); v5: 3D world + emblem (01-Nov)
-const CACHE = 'ecos-v13'; // v13: path cards fit very small phones (26-Dec); v12: path-card arrows and class labels on phones (26-Dec); v11: v10 (panels fit, bigger buttons) joined with the older-browser fixes (25-Dec)
+const CACHE = 'ecos-v14'; // v14, v13: path cards fit very small phones and very short upright screens (26-Dec); v12: path-card arrows and class labels on phones (26-Dec); v11: v10 (panels fit, bigger buttons) joined with the older-browser fixes (25-Dec)
 // Build of this worker file: tells it from the older ones (v9, v9.1, v9.2); not used by the code.
-const SW_BUILD = 'v13';
+const SW_BUILD = 'v14';
 
 // Core: the path screen and everything js/main.js imports at startup. All must succeed, or v7 stays active.
 const CORE = [

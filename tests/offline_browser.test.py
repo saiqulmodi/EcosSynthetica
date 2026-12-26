@@ -1,4 +1,4 @@
-"""Phone-layout fix: sw.js ecos-v13 (css/tiers.css changed) and the offline Retry panels, in headless Chromium (Playwright), desktop and Pixel 7:
+"""Phone-layout fix: sw.js ecos-v14 (css/tiers.css changed) and the offline Retry panels, in headless Chromium (Playwright), desktop and Pixel 7:
 
     python tests/offline_browser.test.py
 
@@ -9,7 +9,7 @@ address. Service workers run for real. Profiles are SHORT folders (C:\\t\\ec\\..
    Class 9, today's nature question, Eco Scientist -> Begin -> Scan), so all three save keys (ecos-profiles-v2,
    ecos-progress-v2:<id>, ecos-synthetica-v1) are written by v8 itself; then the folder switches to this version:
    v9 takes control, ecos-v8 is deleted, the other games' caches setu-shilpa-v13 and bridgeworks-campus-v19 are KEPT,
-   every core and background file is in ecos-v13, and the three save keys are byte-identical. Offline: the path screen
+   every core and background file is in ecos-v14, and the three save keys are byte-identical. Offline: the path screen
    loads, all three tiers start, the Scientist quiz answers and the Professional placement test passes.
 2) new player: v9 caches everything on the first visit; offline the path screen, a placement test and the tiers work.
 3) an uncached file offline: the worker answers 503; Explorer shows the panel (English, Hindi, Bengali) with Retry and
@@ -102,14 +102,14 @@ def keys(p):
     return p.evaluate("""() => Object.fromEntries(Object.keys(localStorage).filter((k) => k === 'ecos-profiles-v2'
       || k.startsWith('ecos-progress-v2:') || k === 'ecos-synthetica-v1').sort().map((k) => [k, localStorage.getItem(k)]))""")
 def cache_names(p): return p.evaluate("caches.keys()")
-def cached(p): return set(p.evaluate("caches.open('ecos-v13').then((c) => c.keys()).then((ks) => ks.map((r) => r.url))"))
+def cached(p): return set(p.evaluate("caches.open('ecos-v14').then((c) => c.keys()).then((ks) => ks.map((r) => r.url))"))
 def wait_v9(p, t=120):
     end = time.time() + t
     while time.time() < end:
         s = p.evaluate("""(async () => { const r = await navigator.serviceWorker.getRegistration();
           return { active: !!(r && r.active && navigator.serviceWorker.controller), names: await caches.keys(),
-                   v9: r && r.active ? (await (await fetch(r.active.scriptURL, { cache: 'no-store' })).text()).includes("'ecos-v13'") : false }; })()""")
-        if s["active"] and s["v9"] and "ecos-v13" in s["names"] and "ecos-v8" not in s["names"] and not p.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!(r.installing || r.waiting))"):
+                   v9: r && r.active ? (await (await fetch(r.active.scriptURL, { cache: 'no-store' })).text()).includes("'ecos-v14'") : false }; })()""")
+        if s["active"] and s["v9"] and "ecos-v14" in s["names"] and "ecos-v8" not in s["names"] and not p.evaluate("navigator.serviceWorker.getRegistration().then((r) => !!(r.installing || r.waiting))"):
             return True
         time.sleep(0.5)
     print("     (worker state:", s, ")")
@@ -172,7 +172,7 @@ class BgLog:
 def offline(c, st, on): c.set_offline(on); st["quiet"] = on
 def forget(c, p, files):
     """Remove files from the worker cache AND the browser's HTTP cache, as if never downloaded."""
-    p.evaluate("(fs) => caches.open('ecos-v13').then((c) => Promise.all(fs.map((f) => c.delete(f))))", files)
+    p.evaluate("(fs) => caches.open('ecos-v14').then((c) => Promise.all(fs.map((f) => c.delete(f))))", files)
     cdp = c.new_cdp_session(p); cdp.send("Network.clearBrowserCache"); cdp.detach()
 def url_of(f): return URL + ("" if f == "./" else f)
 def panel(p): return p.locator("#shellModal:not([hidden])")
@@ -269,14 +269,14 @@ def returning(pw, dev):
     check(wait_v9(p), f"{dev} returning: v9 installs, activates and takes control")
     p.reload(); paths(p)
     build, seen = active_build(c, p)               # read inside the running worker (tests/sw_build.py), not downloaded
-    check(build == "v13", f"{dev} returning: the running worker reports SW_BUILD v13 ({build!r}; workers {[(s, b) for _, s, b in seen]})")
+    check(build == "v14", f"{dev} returning: the running worker reports SW_BUILD v14 ({build!r}; workers {[(s, b) for _, s, b in seen]})")
     names = cache_names(p)
-    check("ecos-v8" not in names and "ecos-v13" in names, f"{dev} returning: ecos-v8 deleted, ecos-v13 active {names}")
+    check("ecos-v8" not in names and "ecos-v14" in names, f"{dev} returning: ecos-v8 deleted, ecos-v14 active {names}")
     check(all(n in names for n in OTHERS), f"{dev} returning: the other games' caches are kept {[n for n in names if n in OTHERS]}")
     check(p.evaluate("(ns) => Promise.all(ns.map((n) => caches.open(n).then((c) => c.match('/' + n + '/probe.txt')).then((r) => r && r.text()))).then((t) => t.join(','))", OTHERS) == ",".join(OTHERS),
           f"{dev} returning: the other games' cached files are intact")
     wait_all(p, log=bg); bg.close(); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
-    check(not miss, f"{dev} returning: all {len(ALL)} core and background files are in ecos-v13 {miss[:5]}")
+    check(not miss, f"{dev} returning: all {len(ALL)} core and background files are in ecos-v14 {miss[:5]}")
     check(not any(u.endswith(".mp3") for u in have), f"{dev} returning: no mp3 downloaded in the background")
     after = keys(p)
     check(after == before, f"{dev} returning: the three save keys are byte-identical after the update")
@@ -296,7 +296,7 @@ def new_player(pw, dev):
     p.goto(URL); paths(p)
     check(wait_v9(p), f"{dev} new: v9 installs and takes control on the first visit")
     wait_all(p); have = cached(p); miss = [f for f in ALL if url_of(f) not in have]
-    check(not miss, f"{dev} new: all {len(ALL)} core and background files are in ecos-v13 {miss[:5]}")
+    check(not miss, f"{dev} new: all {len(ALL)} core and background files are in ecos-v14 {miss[:5]}")
     offline(c, st, True); p.reload(); paths(p)
     check(placement(p, "scientist").find("is open now") > 0, f"{dev} new: offline, the Scientist placement test loads and passes")
     check(placement(p, "professional").find("is open now") > 0, f"{dev} new: offline, the Professional placement test passes")

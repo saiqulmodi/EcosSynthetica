@@ -21,7 +21,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   errors. Screenshots + results.json in `~/Documents/EcosSynthetica_fit_tests/`. `--standalone` = opened on its own.
 - `python tests/old_browser.test.py`: no import map + newer built-ins deleted -> game still opens; main.js broken ->
   message instead of a blank page.
-- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v13`, SW_BUILD v13).
+- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v14`, SW_BUILD v14).
 
 ## Rules for changes
 - No scrolling anywhere in the game (Q/A Bank and Teacher pages open in a new tab and may scroll).
@@ -34,6 +34,10 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - Every new text needs hi + bn entries. A new startup file goes into sw.js CORE (tests/sw.test.mjs counts them).
 
 ## Change log
+- 26-Dec-2026. Asked: "fix upright screens shorter than 540 px and push it." css/tiers.css (end): on upright screens under 540 px
+  tall each path card has its button at the right, beside the name, class label and progress, not under them. Cache `ecos-v14`.
+  Checked from 320x460 to 375x500 and at the larger sizes, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
+  Known: at 320x440 the "Opens when..." card is a few px short.
 - 26-Dec-2026. Asked: "copy the small phone fix to Ecos on Stratos staging." Only css/tiers.css and sw.js copied, site commit
   6f8ebd5c, cache `ecos-v13`. Tested on that copy (10 sizes) and on the staging page (5 sizes), Chromium and WebKit: 0 bad; a saved
   player went from v12 to v13 with every record the same.
@@ -41,7 +45,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   600 px tall: 320x568, and 360x560 or 375x553 when the browser's bars show. css/tiers.css (end): under 640 px tall the six small
   buttons stand in 2 rows of 3 (were 3 rows of 2) and the cards get that height; on 340 px or narrower the "Opens when..." line is
   11 px so it stays on one line. Cache `ecos-v13`. Checked in en/hi/bn, new and returning player, Chromium and WebKit: 0 bad from
-  540 px tall. Known, not fixed: shorter than that (360x520, 320x480) the cards are still cut. On Stratos staging since the same day (entry above).
+  540 px tall. Shorter than that: fixed later the same day (entry above). On Stratos staging since the same day (entry above).
 - 26-Dec-2026. Asked: "copy both fixes to Ecos on Stratos staging" (path-card arrows and class labels, entries below). Only
   css/tiers.css and sw.js copied, site commit 596c008a, cache `ecos-v12`. Tested on that copy and on the staging page.
   For tests: Chrome does not look for a new sw.js right after the worker was installed, so quick reloads stay on the old cache
