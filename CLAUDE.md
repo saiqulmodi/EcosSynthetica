@@ -38,6 +38,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   tall each path card has its button at the right, beside the name, class label and progress, not under them. Cache `ecos-v14`.
   Checked from 320x460 to 375x500 and at the larger sizes, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
   Known: at 320x440 the "Opens when..." card is a few px short.
+  On Stratos staging since the same day: only css/tiers.css and sw.js copied, site commit 72489fd7.
 - 26-Dec-2026. Asked: "copy the small phone fix to Ecos on Stratos staging." Only css/tiers.css and sw.js copied, site commit
   6f8ebd5c, cache `ecos-v13`. Tested on that copy (10 sizes) and on the staging page (5 sizes), Chromium and WebKit: 0 bad; a saved
   player went from v12 to v13 with every record the same.
