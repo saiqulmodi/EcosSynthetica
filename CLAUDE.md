@@ -41,8 +41,9 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   v6 and v9 returning players keep every save record. One Chromium reload hung 30 s while three tests ran at once; cause not
   found, not seen again in 18 timed reloads.
   Known, small: the "→" after "Continue" no longer shows on two path cards at 390x844; the buttons are there.
-  The work folder on the laptop was left on the old main (5a189f1) with the 32 unfinished changes, as asked. They are all in the
-  join already: do not commit them on top of the new main.
+  Later the same day ("bring my work folder up to the new main") the work folder on the laptop moved to the new main, clean.
+  The 32 unfinished changes are in the join; exact copies: branch `unfinished-32-changes-2026-12-25` and a git stash on the
+  laptop. Do not restore either on top of the new main.
 - 26-Dec-2026. Asked: "copy the Ecos join to Stratos staging." 28 files copied (game.json, cover, clip untouched), site commit 1c0b704c, cache `ecos-v11`.
   Tested on that copy: fit_screens 1,582 screens, 0 failed; old saves and offline cache go from v10 to v11 unchanged (Chromium, WebKit).
   The join went on `main` later the same day (entry above). `tests/hub_drift.test.mjs` needs LF files: a new git
