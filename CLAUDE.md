@@ -21,7 +21,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   errors. Screenshots + results.json in `~/Documents/EcosSynthetica_fit_tests/`. `--standalone` = opened on its own.
 - `python tests/old_browser.test.py`: no import map + newer built-ins deleted -> game still opens; main.js broken ->
   message instead of a blank page.
-- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v12`, SW_BUILD v12).
+- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v13`, SW_BUILD v13).
 
 ## Rules for changes
 - No scrolling anywhere in the game (Q/A Bank and Teacher pages open in a new tab and may scroll).
@@ -34,6 +34,11 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - Every new text needs hi + bn entries. A new startup file goes into sw.js CORE (tests/sw.test.mjs counts them).
 
 ## Change log
+- 26-Dec-2026. Asked: "fix the cards on very small phones and push it." The path cards were cut on upright phones under about
+  600 px tall: 320x568, and 360x560 or 375x553 when the browser's bars show. css/tiers.css (end): under 640 px tall the six small
+  buttons stand in 2 rows of 3 (were 3 rows of 2) and the cards get that height; on 340 px or narrower the "Opens when..." line is
+  11 px so it stays on one line. Cache `ecos-v13`. Checked in en/hi/bn, new and returning player, Chromium and WebKit: 0 bad from
+  540 px tall. Known, not fixed: shorter than that (360x520, 320x480) the cards are still cut. Not on Stratos yet.
 - 26-Dec-2026. Asked: "copy both fixes to Ecos on Stratos staging" (path-card arrows and class labels, entries below). Only
   css/tiers.css and sw.js copied, site commit 596c008a, cache `ecos-v12`. Tested on that copy and on the staging page.
   For tests: Chrome does not look for a new sw.js right after the worker was installed, so quick reloads stay on the old cache
@@ -43,7 +48,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   on upright phones up to 900 px tall the label sits on the name's line, at the right; name and icon a little smaller, small logo up
   to 760 px tall; buttons stay 44 px (40 on the smallest). Also ends the 6 px overrun at 360x640 in WebKit. Goes out with the arrows
   below in cache `ecos-v12`. Checked at 15 sizes (360x640 to 820x900) x en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
-  Known, not fixed: at 320x568 the cards are still cut. The long Professional label ends in "…" on phones, as before.
+  The cards at 320x568 were fixed later the same day (entry above). The long Professional label ends in "…" on phones, as before.
 - 26-Dec-2026. Asked: "fix the missing arrow on the path cards and push it." The arrows between the three path cards
   (Explorer -> Scientist -> Professional) were hidden up to 820 px wide by `#paths .path-arrow { display: none; }` (aab6533,
   to save height). css/tiers.css: they are back in 0-high grid rows (0-wide columns on a phone turned sideways), so the cards

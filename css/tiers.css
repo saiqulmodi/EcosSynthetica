@@ -273,3 +273,11 @@ body.on-paths .hud-actions, body.on-stratos .hud-actions { display: none !import
   #paths .path-card > .path-prog { font-size: 13px; }
   #paths .path-card .btn, #paths .path-play { margin-top: 0; }
 }
+
+/* very short upright phones, or a phone with the browser's bars showing (26-Dec): the cards were cut. The six small buttons
+   stand in two rows of three, not three rows of two, and the cards get that height. */
+@media (max-width: 820px) and (max-height: 639px) and (max-aspect-ratio: 4/3) {
+  #paths .paths-foot { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
+  #paths .paths-foot .btn { min-width: 0; font-size: 11px; line-height: 1.15; padding: 2px 4px; text-align: center; }
+}
+@media (max-width: 340px) { #paths .path-card .path-note { font-size: 11px !important; white-space: nowrap; } }
