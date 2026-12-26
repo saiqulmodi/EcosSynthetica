@@ -21,7 +21,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   errors. Screenshots + results.json in `~/Documents/EcosSynthetica_fit_tests/`. `--standalone` = opened on its own.
 - `python tests/old_browser.test.py`: no import map + newer built-ins deleted -> game still opens; main.js broken ->
   message instead of a blank page.
-- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v14`, SW_BUILD v14).
+- `python tests/layout_browser.test.py`, `python tests/offline_browser.test.py` (service worker, cache `ecos-v15`, SW_BUILD v15).
 
 ## Rules for changes
 - No scrolling anywhere in the game (Q/A Bank and Teacher pages open in a new tab and may scroll).
@@ -34,10 +34,14 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - Every new text needs hi + bn entries. A new startup file goes into sw.js CORE (tests/sw.test.mjs counts them).
 
 ## Change log
+- 26-Dec-2026. Asked: "fix the locked cards at 320x440 and push it." css/tiers.css (end): under 460 px tall the spaces around the
+  path cards are smaller, so the locked cards fit; no button is smaller. Also, at 340 px wide or narrower "Eco Professional" ran
+  1.4 px into its button in Chromium (from the 540 px fix below): the name is 15 px there. Cache `ecos-v15`. Checked from
+  320x420 up, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad. Not on Stratos yet.
 - 26-Dec-2026. Asked: "fix upright screens shorter than 540 px and push it." css/tiers.css (end): on upright screens under 540 px
   tall each path card has its button at the right, beside the name, class label and progress, not under them. Cache `ecos-v14`.
   Checked from 320x460 to 375x500 and at the larger sizes, en/hi/bn, new and returning player, Chromium and WebKit: 0 bad.
-  Known: at 320x440 the "Opens when..." card is a few px short.
+  At 320x440 the "Opens when..." card was a few px short: fixed later the same day (entry above).
   On Stratos staging since the same day: only css/tiers.css and sw.js copied, site commit 72489fd7.
 - 26-Dec-2026. Asked: "copy the small phone fix to Ecos on Stratos staging." Only css/tiers.css and sw.js copied, site commit
   6f8ebd5c, cache `ecos-v13`. Tested on that copy (10 sizes) and on the staging page (5 sizes), Chromium and WebKit: 0 bad; a saved
