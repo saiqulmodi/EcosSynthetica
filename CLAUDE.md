@@ -34,6 +34,10 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 - Every new text needs hi + bn entries. A new startup file goes into sw.js CORE (tests/sw.test.mjs counts them).
 
 ## Change log
+- 26-Dec-2026. Asked: "copy the Ecos join to Stratos staging." 28 files copied (game.json, cover, clip untouched), site commit 1c0b704c, cache `ecos-v11`.
+  Tested on that copy: fit_screens 1,582 screens, 0 failed; old saves and offline cache go from v10 to v11 unchanged (Chromium, WebKit).
+  Stratos is now ahead of `main` here: the join is still only on its branch. `tests/hub_drift.test.mjs` needs LF files: a new git
+  worktree on Windows writes CRLF and makes it fail.
 - 25-Dec-2026, branch `join-stratos-unfinished-2026-12-25` (not on `main`). Asked: "back up the 32 unfinished changes on their
   own branch. On a new branch, join them with stratos-staging-2026-12-25. Keep the tested Stratos behaviour where they
   conflict. Lose nothing, and list each conflict." Backup: `unfinished-32-changes-2026-12-25` (9196da6).
@@ -48,7 +52,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   7. `js/tiers/explorer/ExplorerGame.js` (git did not flag it): autoFit on the panel removed, fitbox.js handles it.
   Small repairs made in the join, because these screens were cut on Stratos too (fit_screens.test.py):
   the Desk is fitted by fit.js again; path cards at 390x844 and on a phone turned sideways; badges at 640x360;
-  Professional step 4 on phones (`trim()`). These are not on Stratos yet.
+  Professional step 4 on phones (`trim()`). On Stratos staging since 26-Dec-2026.
 - 10-Dec-2026, Stratos issue #40 (+ #30 "fit the screen with no scrolling"). User: "Phone never shows a blank screen
   ... Nothing scrolls, on phone or computer ... Little text up front". Staging was v9.1 (site commit 42cd55d).
   - Blank phone screen: cause = Three.js loaded through an import map (Safari < 16.4, Chrome < 89 have none) and `??`
