@@ -96,8 +96,13 @@ class ProfessionalGame {
     m.querySelectorAll('.pg-bar').forEach((x) => x.remove());
     m.querySelectorAll('.pg-off').forEach((x) => x.classList.remove('pg-off'));
     const room = this.root.clientHeight - m.offsetTop - 12, need = m.scrollHeight;   // 12 px: rounding and bottom padding
-    if (room > 0 && need > room / 0.88 && this.pages(m, room)) return;
+    if (room > 0 && need > room / 0.88 && this.pages(m, room)) { this.trim(m); return; }
     if (room > 0 && need > room + 2) m.style.zoom = String(Math.max(0.7, room / need));
+    this.trim(m);
+  }
+  // smaller text can wrap differently: take off the last few pixels so the screen itself never scrolls
+  trim(m) {
+    for (let z = Number(m.style.zoom) || 1, k = 0; k < 6 && z > 0.65 && this.root.scrollHeight > this.root.clientHeight; k++) { z -= 0.01; m.style.zoom = String(z); }
   }
 
   // 25-Dec (#40): a case step too tall to stay readable on this screen is shown as short pages with ‹ 1 / 2 ›

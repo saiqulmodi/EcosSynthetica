@@ -40,6 +40,7 @@ async function startScientist(profile) {
     window.ecosUI = ui;
     loadBank(game.tier);
     for (const fn of scientistAddOns) await fn(game, ui, profile);
+    autoFit($('desk'), { box: (r) => r.querySelector('#deskBody') });   // no scrolling inside the Desk
   } catch (err) {
     console.error(err);
     $('fatal').hidden = false;
@@ -57,7 +58,7 @@ const tiers = {
 };
 
 const shell = new Shell(tiers);
-// startFit() above fits every panel. The Eco Scientist start screen is not a panel: fit.js keeps it from scrolling.
+// startFit() above fits the panels. fit.js looks after the two it does not cover: the Desk and the start screen.
 autoFit($('start'));   // Eco Scientist start screen
 // The living 3D world behind the path screen; it stops while a tier is being played
 const backdrop = new Backdrop3D();

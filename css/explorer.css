@@ -144,3 +144,9 @@
 /* the dimmed layer behind a panel covered the top buttons: back, map, language and sound can be tapped again (25-Dec) */
 .ex-top { z-index: 5; pointer-events: none; }
 .ex-top > button { pointer-events: auto; }
+/* join of 25-Dec-2026: the badges fit on a phone turned on its side */
+@media (max-height: 420px) and (min-aspect-ratio: 4/3) {
+  .ex-panel.map .ex-tiles:has(> .badge) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .ex-panel.map .ex-tile.badge { padding: 4px; min-height: 0; }
+  .ex-panel.map .ex-tile.badge .ex-icon { font-size: 22px; }
+}

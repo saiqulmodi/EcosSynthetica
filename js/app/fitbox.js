@@ -1,8 +1,9 @@
 // fitbox.js - no scrolling inside a panel (Stratos #30 / #40, 25-Dec-2026).
 // A panel a little too tall for the screen is drawn smaller. A reading panel that is much taller (creature card, Lab,
-// Codex, Desk) is shown as short pages with ‹ 1 / 3 ›; its action buttons stay on every page. A question always
+// Codex) is shown as short pages with ‹ 1 / 3 ›; its action buttons stay on every page. A question always
 // stays on one page with all its answers.
-const BOXES = '#exPanel, #sheetBody, #shellModal .scroll, .modal .scroll';
+// The Desk is fitted by fit.js (main.js): its charts and long tables did not fit here.
+const BOXES = '#exPanel, #sheetBody, #shellModal .scroll, .modal .scroll:not(#deskBody)';
 const ANSWERS = '.qopts, .ex-opts, .academic-opt-list, .ex-cards, form';
 const PIN = '.sheet-actions, .synth-row, .academic-footer-actions, #labSlots, #labFeedback, .tabs, .fit-bar';
 const HEAD = 'h1, h2, h3, h4, .eyebrow';

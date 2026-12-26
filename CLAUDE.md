@@ -26,7 +26,7 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
 ## Rules for changes
 - No scrolling anywhere in the game (Q/A Bank and Teacher pages open in a new tab and may scroll).
   Since the 25-Dec-2026 join the panels are fitted by the Stratos `js/app/fitbox.js` (`startFit()` in main.js, and
-  `fit()`/`pages()` in Professional). `js/app/fit.js` `autoFit()` is used only for the Eco Scientist start screen.
+  `fit()`/`pages()` in Professional). `js/app/fit.js` `autoFit()` is used only for the Desk and the Eco Scientist start screen.
   Never put both on one panel. A new panel belongs to fitbox.js.
 - Old phones: no `??`, `?.`, class fields, regex look-behind, import maps or bare `'three'` imports in game JS;
   check with an acorn scan before publishing. Newer built-ins (.at, .flat, fromEntries, allSettled, globalThis) have
@@ -42,13 +42,13 @@ Read this before any change (global rules in ~/.claude/CLAUDE.md apply). Record 
   1. `css/explorer.css`: Stratos phone rules come last; unfinished short-screen rules only from 641 px wide.
   2. `css/tiers.css`: unfinished short-screen rules first, Stratos rules after them.
   3. `js/app/Shell.js`: a comment only.
-  4. `js/main.js`: Stratos `startFit()` for panels; autoFit only for the Eco Scientist start screen.
+  4. `js/main.js`: Stratos `startFit()` for panels; autoFit only for the Desk and the Eco Scientist start screen.
   5. `js/tiers/professional/ProfessionalGame.js`: Stratos `fit()`/`pages()`.
   6. `sw.js`: one list with fitbox.js and fit.js, cache `ecos-v11`, SW_BUILD v11.
   7. `js/tiers/explorer/ExplorerGame.js` (git did not flag it): autoFit on the panel removed, fitbox.js handles it.
-  Left as on Stratos: fit_screens still finds the path cards 4-5 px short at 390x844 and cut at 640x360, the badges at
-  640x360, the Desk on phones and laptops, and Professional step 4 (2 px) at 844x390. The join adds no new failure and
-  removes five.
+  Small repairs made in the join, because these screens were cut on Stratos too (fit_screens.test.py):
+  the Desk is fitted by fit.js again; path cards at 390x844 and on a phone turned sideways; badges at 640x360;
+  Professional step 4 on phones (`trim()`). These are not on Stratos yet.
 - 10-Dec-2026, Stratos issue #40 (+ #30 "fit the screen with no scrolling"). User: "Phone never shows a blank screen
   ... Nothing scrolls, on phone or computer ... Little text up front". Staging was v9.1 (site commit 42cd55d).
   - Blank phone screen: cause = Three.js loaded through an import map (Safari < 16.4, Chrome < 89 have none) and `??`
